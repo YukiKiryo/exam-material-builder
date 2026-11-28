@@ -1,0 +1,368 @@
+#!/usr/bin/env python3
+"""教材JSONからA4のPDFを組版する．
+
+使い方:
+    python build_pdf.py 教材.json 出力.pdf [--font フォント.ttf] [--min-size 9] [--max-size 14]
+
+レイアウトの約束:
+  * 大問（sections の1要素）ごとに改ページし，1つの大問を1ページに収める．
+  * 文字の大きさは全ページ共通．すべての大問が1ページに収まる最大の大きさを自動で選ぶ．
+  * 最小の大きさでも1ページに収まらない大問は，複数ページにまたがらせて警告を出す．
+
+JSONの書式は references/json-format.md を参照．
+必要なライブラリ: reportlab（ChatGPT・Claude・Geminiのコード実行環境には標準で入っている）．
+"""
+import argparse
+import glob
+import json
+import os
+import re
+import sys
+
+from reportlab.lib import colors, textsplit
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import (Image, PageBreak, Paragraph, SimpleDocTemplate,
+                                Spacer, Table, TableStyle)
+from reportlab.platypus import paragraph as rl_paragraph
+
+# ---- 禁則処理：行頭に来てはいけない文字を追加（全角の，．？！なども含める） ----
+_EXTRA_CANNOT_START = "，．、。？！：；）〉》」』】〕］｝〟’”ー～…‥・"
+textsplit.ALL_CANNOT_START = textsplit.ALL_CANNOT_START + "".join(
+    c for c in _EXTRA_CANNOT_START if c not in textsplit.ALL_CANNOT_START)
+rl_paragraph.ALL_CANNOT_START = textsplit.ALL_CANNOT_START
+
+PAGE_W, PAGE_H = A4
+MARGIN_X = 18 * mm
+MARGIN_TOP = 16 * mm
+MARGIN_BOTTOM = 16 * mm
+FOOTER_SPACE = 6 * mm
+FRAME_W = PAGE_W - 2 * MARGIN_X
+# SimpleDocTemplate のフレームは上下左右に6ptの内余白を持つ
+FRAME_H = PAGE_H - MARGIN_TOP - MARGIN_BOTTOM - FOOTER_SPACE - 12
+FRAME_INNER_W = FRAME_W - 12
+
+FONT_CANDIDATES = [
+    # TrueType形式（.ttf）の日本語フォント．CFF形式の .otf はReportLabで使えない
+    "/usr/share/fonts/opentype/ipaexfont-gothic/ipaexg.ttf",
+    "/usr/share/fonts/truetype/ipaexfont-gothic/ipaexg.ttf",
+    "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf",
+    "/usr/share/fonts/truetype/fonts-japanese-gothic.ttf",
+    "/usr/share/fonts/truetype/takao-gothic/TakaoGothic.ttf",
+    "C:/Windows/Fonts/YuGothM.ttc",
+    "C:/Windows/Fonts/msgothic.ttc",
+    "/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc",
+]
+
+
+def register_font(path=None):
+    """日本語フォントを登録してフォント名を返す．見つからなければ内蔵のCIDフォントを使う．"""
+    candidates = [path] if path else []
+    candidates += FONT_CANDIDATES
+    candidates += sorted(glob.glob("/usr/share/fonts/**/ipaex*.ttf", recursive=True))
+    for p in candidates:
+        if p and os.path.exists(p):
+            try:
+                if p.lower().endswith(".ttc"):
+                    pdfmetrics.registerFont(TTFont("JP", p, subfontIndex=0))
+                else:
+                    pdfmetrics.registerFont(TTFont("JP", p))
+                return "JP", p
+            except Exception as e:  # CFF形式などは読めない
+                print(f"[info] フォントを読み込めなかったので次を試す: {p} ({e})", file=sys.stderr)
+    # フォントファイル不要の内蔵CIDフォント（埋め込みなし．多くのPDFビューアで表示可能）
+    pdfmetrics.registerFont(UnicodeCIDFont("HeiseiKakuGo-W5"))
+    print("[warn] 日本語TrueTypeフォントが見つからないため内蔵CIDフォントを使用する（フォント非埋め込み）．",
+          file=sys.stderr)
+    return "HeiseiKakuGo-W5", "builtin-cid"
+
+
+LATIN_FONT = "Times-Roman"  # ReportLab内蔵．英文用のプロポーショナル書体（フォントファイル不要）
+
+
+def is_mostly_latin(text):
+    """日本語の文字を1つも含まない英文かどうか．英文は欧文書体と単語単位の改行で組む．"""
+    letters = re.findall(r"[A-Za-z]", text)
+    cjk = re.findall(r"[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]", text)
+    return len(letters) > 0 and not cjk
+
+
+def esc(text):
+    """ReportLabのマークアップ用にエスケープし，改行を<br/>に変える．**太字** と __下線__ に対応する．"""
+    t = (str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+    t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+    t = re.sub(r"__(.+?)__", r"<u>\1</u>", t)
+    return t.replace("\n", "<br/>")
+
+
+def _plain_to_markup_pos(markup, plain_idx):
+    """ReportLabのマークアップ文字列で，plain_idx番目の表示文字が始まる位置を返す．"""
+    i, n = 0, 0
+    while i < len(markup):
+        if markup[i] == "<":
+            i = markup.index(">", i) + 1
+            continue
+        if n == plain_idx:
+            return i
+        if markup[i] == "&":
+            i = markup.index(";", i) + 1
+        else:
+            i += 1
+        n += 1
+    return len(markup)
+
+
+def P(markup, style, width):
+    """禁則処理を補強したParagraphを作る．
+    ReportLabは行頭禁則文字を1文字しかぶら下げないため，「」．」のように2文字続くと
+    行頭に句読点が来る．その場合は手前で改行を入れて組み直す．"""
+    for _ in range(8):
+        p = Paragraph(markup, style)
+        p.wrap(width, 10 ** 6)
+        bl = getattr(p, "blPara", None)
+        if bl is None or getattr(bl, "kind", 0) != 1:
+            return p
+        lines = bl.lines
+        starts, cum = [], 0
+        for ln in lines:
+            starts.append(cum)
+            cum += sum(len(w.text) for w in ln.words)
+        plain = "".join(w.text for ln in lines for w in ln.words)
+        bad = None
+        for k in range(1, len(lines)):
+            if starts[k] < len(plain) and plain[starts[k]] in textsplit.ALL_CANNOT_START \
+                    and not getattr(lines[k - 1], "lineBreak", False):
+                bad = k
+                break
+        if bad is None:
+            return p
+        j = starts[bad] - 1
+        while j > starts[bad - 1] + 1 and plain[j] in textsplit.ALL_CANNOT_START:
+            j -= 1
+        pos = _plain_to_markup_pos(markup, j)
+        markup = markup[:pos] + "<br/>" + markup[pos:]
+    return Paragraph(markup, style)
+
+
+class Styles:
+    def __init__(self, font, size):
+        lead = size * 1.6
+        self.size = size
+
+        def st(name, **kw):
+            base = dict(fontName=font, fontSize=size, leading=lead, wordWrap="CJK")
+            base.update(kw)
+            return ParagraphStyle(name, **base)
+
+        self.title = st("title", fontSize=size * 1.5, leading=size * 2.1, alignment=TA_CENTER)
+        self.subtitle = st("subtitle", fontSize=size * 1.05, leading=size * 1.6, alignment=TA_CENTER)
+        self.heading = st("heading", fontSize=size * 1.2, leading=size * 1.8, spaceAfter=size * 0.4)
+        self.body = st("body")
+        en = dict(fontName=LATIN_FONT, fontSize=size, wordWrap=None, leading=size * 1.6)
+        self.font = font
+        self.body_en = st("body_en", **en)
+        self.indent = st("indent", leftIndent=size * 2.2, firstLineIndent=-size * 2.2)
+        self.indent_en = st("indent_en", leftIndent=size * 2.2, firstLineIndent=-size * 2.2, **en)
+        self.choice = st("choice", leftIndent=size * 3.2, firstLineIndent=-size * 1.2)
+        self.choice_en = st("choice_en", leftIndent=size * 3.2, firstLineIndent=-size * 1.2, **en)
+        self.note = st("note", fontSize=size * 0.85, leading=size * 1.35, textColor=colors.HexColor("#444444"))
+
+    def pick(self, kind, text):
+        en = is_mostly_latin(text)
+        return getattr(self, kind + "_en") if en and hasattr(self, kind + "_en") else getattr(self, kind)
+
+
+def block_flowables(block, s, font, base_dir):
+    """1つのブロックをFlowableのリストに変換する．"""
+    t = block.get("type", "text")
+    gap = Spacer(1, s.size * 0.5)
+    out = []
+    if t == "text":
+        txt = block["text"]
+        out.append(P(esc(txt), s.pick("body", txt), FRAME_INNER_W))
+    elif t == "note":
+        out.append(P(esc(block["text"]), s.note, FRAME_INNER_W))
+    elif t == "passage":
+        txt = block["text"]
+        paras = [p for p in txt.split("\n\n")]
+        style = s.pick("body", txt)
+        cell_w = FRAME_INNER_W - 2 - s.size * 1.6
+        inner = [[P(esc(p), style, cell_w)] for p in paras]
+        if block.get("title"):
+            inner.insert(0, [Paragraph("<b>" + esc(block["title"]) + "</b>", s.body)])
+        tbl = Table(inner, colWidths=[FRAME_INNER_W - 2])
+        tbl.setStyle(TableStyle([
+            ("BOX", (0, 0), (-1, -1), 0.6, colors.black),
+            ("LEFTPADDING", (0, 0), (-1, -1), s.size * 0.8),
+            ("RIGHTPADDING", (0, 0), (-1, -1), s.size * 0.8),
+            ("TOPPADDING", (0, 0), (-1, -1), s.size * 0.25),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), s.size * 0.25),
+        ]))
+        out.append(tbl)
+    elif t in ("question", "answer"):
+        num = block.get("number", "")
+        txt = block.get("text", "")
+        # 設問番号（「問1」など）は日本語書体で組む
+        head = f'<font name="{font}"><b>{esc(num)}</b>　</font>' if num else ""
+        if t == "answer" and block.get("correct") not in (None, ""):
+            head += f'<font name="{font}"><b>正答：{esc(block["correct"])}</b></font><br/>'
+        out.append(P(head + esc(txt), s.pick("indent", txt), FRAME_INNER_W))
+        for c in block.get("choices", []):
+            out.append(P(esc(c), s.pick("choice", c), FRAME_INNER_W))
+        if block.get("answer_lines"):
+            n = int(block["answer_lines"])
+            rows = [[""] for _ in range(n)]
+            tbl = Table(rows, colWidths=[FRAME_INNER_W - s.size * 2.2], rowHeights=[s.size * 2.0] * n)
+            tbl.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, -1), 0.4, colors.grey)]))
+            tbl.hAlign = "RIGHT"
+            out.append(tbl)
+    elif t == "table":
+        rows = block["rows"]
+        ncol = max(len(r) for r in rows)
+        widths = block.get("col_widths_ratio")
+        if widths:
+            total = sum(widths)
+            cw = [(FRAME_INNER_W - 2) * w / total for w in widths]
+        else:
+            cw = [(FRAME_INNER_W - 2) / ncol] * ncol
+        data = [[P(esc(c), s.pick("body", str(c)), cw[j] - 12) for j, c in enumerate(r)] for r in rows]
+        tbl = Table(data, colWidths=cw, repeatRows=1 if block.get("header", True) else 0)
+        style = [("GRID", (0, 0), (-1, -1), 0.5, colors.black),
+                 ("VALIGN", (0, 0), (-1, -1), "TOP")]
+        if block.get("header", True):
+            style.append(("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#EEEEEE")))
+        tbl.setStyle(TableStyle(style))
+        out.append(tbl)
+    elif t == "image":
+        path = block["path"]
+        if not os.path.isabs(path):
+            path = os.path.join(base_dir, path)
+        w = block.get("width_mm", 80) * mm
+        img = Image(path)
+        ratio = img.imageHeight / float(img.imageWidth)
+        img.drawWidth, img.drawHeight = w, w * ratio
+        out.append(img)
+    elif t == "space":
+        out.append(Spacer(1, s.size * float(block.get("lines", 1)) * 1.6))
+        return out
+    else:
+        raise ValueError(f"未対応のブロックtype: {t}")
+    out.append(gap)
+    return out
+
+
+def section_flowables(sec, s, font, base_dir):
+    out = []
+    if sec.get("heading"):
+        out.append(Paragraph("<b>" + esc(sec["heading"]) + "</b>", s.heading))
+    if sec.get("instruction"):
+        out.append(P(esc(sec["instruction"]), s.body, FRAME_INNER_W))
+        out.append(Spacer(1, s.size * 0.5))
+    for b in sec.get("blocks", []):
+        out.extend(block_flowables(b, s, font, base_dir))
+    return out
+
+
+def cover_flowables(doc, s):
+    out = [Paragraph(esc(doc.get("title", "")), s.title)]
+    if doc.get("subtitle"):
+        out.append(Paragraph(esc(doc["subtitle"]), s.subtitle))
+    out.append(Spacer(1, s.size))
+    return out
+
+
+def height_of(flowables):
+    h = 0.0
+    for f in flowables:
+        _, fh = f.wrap(FRAME_INNER_W, FRAME_H)
+        h += fh + f.getSpaceBefore() + f.getSpaceAfter()
+    return h
+
+
+def fits(doc, size, font, base_dir):
+    """各大問が1ページに収まるかを調べ，収まらない大問の番号を返す．"""
+    s = Styles(font, size)
+    over = []
+    for i, sec in enumerate(doc["sections"]):
+        fl = section_flowables(sec, s, font, base_dir)
+        if i == 0 and doc.get("title_on_first_page", True):
+            fl = cover_flowables(doc, s) + fl
+        if height_of(fl) > FRAME_H:
+            over.append(i)
+    return over
+
+
+def choose_size(doc, font, base_dir, min_size, max_size, fixed=None):
+    if fixed:
+        return fixed, fits(doc, fixed, font, base_dir)
+    size = max_size
+    while size >= min_size:
+        over = fits(doc, size, font, base_dir)
+        if not over:
+            return size, []
+        size = round(size - 0.25, 2)
+    return min_size, fits(doc, min_size, font, base_dir)
+
+
+def build(doc, out_path, font, base_dir, size):
+    s = Styles(font, size)
+    story = []
+    for i, sec in enumerate(doc["sections"]):
+        if i > 0:
+            story.append(PageBreak())
+        if i == 0 and doc.get("title_on_first_page", True):
+            story.extend(cover_flowables(doc, s))
+        story.extend(section_flowables(sec, s, font, base_dir))
+
+    footer = doc.get("footer", "")
+
+    def on_page(canvas, d):
+        canvas.saveState()
+        canvas.setFont(font, 9)
+        canvas.drawCentredString(PAGE_W / 2, MARGIN_BOTTOM - 2 * mm, f"- {d.page} -")
+        if footer:
+            canvas.drawRightString(PAGE_W - MARGIN_X, MARGIN_BOTTOM - 2 * mm, footer)
+        canvas.restoreState()
+
+    pdf = SimpleDocTemplate(out_path, pagesize=A4, leftMargin=MARGIN_X, rightMargin=MARGIN_X,
+                            topMargin=MARGIN_TOP, bottomMargin=MARGIN_BOTTOM + FOOTER_SPACE,
+                            title=doc.get("title", ""), author=doc.get("author", ""))
+    pdf.build(story, onFirstPage=on_page, onLaterPages=on_page)
+    return pdf.page
+
+
+def main():
+    ap = argparse.ArgumentParser(description="教材JSONからPDFを作る")
+    ap.add_argument("json_path")
+    ap.add_argument("out_pdf")
+    ap.add_argument("--font", help="日本語TrueTypeフォント（.ttf/.ttc）のパス")
+    ap.add_argument("--min-size", type=float, default=9.0)
+    ap.add_argument("--max-size", type=float, default=16.0)
+    ap.add_argument("--size", type=float, help="文字の大きさを固定する（自動調整しない）")
+    a = ap.parse_args()
+
+    with open(a.json_path, encoding="utf-8") as f:
+        doc = json.load(f)
+    if not doc.get("sections"):
+        sys.exit("[error] sections が空．大問を1つ以上入れること．")
+    base_dir = os.path.dirname(os.path.abspath(a.json_path))
+    font, font_path = register_font(a.font)
+    size, over = choose_size(doc, font, base_dir, a.min_size, a.max_size, a.size)
+    pages = build(doc, a.out_pdf, font, base_dir, size)
+
+    report = {"output": a.out_pdf, "font": font_path, "font_size_pt": size,
+              "sections": len(doc["sections"]), "pages": pages,
+              "sections_over_one_page": [i + 1 for i in over]}
+    print(json.dumps(report, ensure_ascii=False))
+    if over:
+        print(f"[warn] 大問 {report['sections_over_one_page']} は{a.min_size}ptでも1ページに収まらない．"
+              "大問を分けるか，本文量を見直すこと．", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

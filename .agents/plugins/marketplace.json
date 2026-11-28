@@ -1,0 +1,20 @@
+{
+  "name": "exam-material-builder",
+  "interface": {
+    "displayName": "講師向け教材づくり"
+  },
+  "plugins": [
+    {
+      "name": "exam-material-builder",
+      "source": {
+        "source": "local",
+        "path": "./plugins/exam-material-builder"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

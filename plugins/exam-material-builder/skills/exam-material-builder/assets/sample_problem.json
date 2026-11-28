@@ -1,0 +1,86 @@
+{
+  "title": "サンプル問題集　第1回",
+  "subtitle": "英語・数学（試験時間 30分）",
+  "footer": "サンプル教材",
+  "sections": [
+    {
+      "heading": "大問1　長文読解",
+      "instruction": "次の英文を読み，設問に答えなさい．",
+      "blocks": [
+        {
+          "type": "passage",
+          "text": "Many cities are now planting trees along their streets. Trees give shade in summer, and they can lower the temperature of the street by several degrees. They also make people want to walk instead of drive.\n\nHowever, trees need care. __Young trees must be watered often__, and their roots can damage sidewalks if the wrong kind of tree is chosen. For this reason, city planners now ask local residents which trees they would like to see, and many residents volunteer to water the young trees near their homes."
+        },
+        {
+          "type": "question",
+          "number": "問1",
+          "text": "According to the passage, what is one benefit of street trees?",
+          "choices": [
+            "1. They make streets cooler in summer.",
+            "2. They reduce the cost of sidewalks.",
+            "3. They help cars move faster.",
+            "4. They need no care after planting."
+          ]
+        },
+        {
+          "type": "question",
+          "number": "問2",
+          "text": "Why do city planners ask local residents for their opinions?",
+          "choices": [
+            "1. Because residents pay for all the trees.",
+            "2. Because choosing the right trees and caring for them needs local help.",
+            "3. Because trees can only be planted in winter.",
+            "4. Because residents want fewer trees."
+          ]
+        },
+        {
+          "type": "question",
+          "number": "問3",
+          "text": "下線部の内容を踏まえ，若い木の世話について本文で述べられていることを日本語で説明しなさい．",
+          "answer_lines": 3
+        }
+      ]
+    },
+    {
+      "heading": "大問2　計算",
+      "instruction": "次の各問に答えなさい．",
+      "blocks": [
+        {
+          "type": "question",
+          "number": "(1)",
+          "text": "2次方程式 x² − 5x + 6 = 0 を解きなさい．",
+          "answer_lines": 2
+        },
+        {
+          "type": "question",
+          "number": "(2)",
+          "text": "1から50までの整数のうち，3の倍数でも4の倍数でもないものの個数を求めなさい．",
+          "answer_lines": 2
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "x",
+              "1",
+              "2",
+              "3"
+            ],
+            [
+              "y",
+              "4",
+              "7",
+              "10"
+            ]
+          ]
+        },
+        {
+          "type": "question",
+          "number": "(3)",
+          "text": "上の表で y は x の1次関数である．y を x の式で表しなさい．",
+          "answer_lines": 2
+        }
+      ]
+    }
+  ]
+}

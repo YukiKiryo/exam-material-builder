@@ -1,0 +1,28 @@
+{
+  "name": "exam-material-builder",
+  "version": "1.0.0",
+  "description": "過去問・公式サンプルの形式と難易度に合わせたオリジナルの対策問題集（問題PDFと解答・解説PDF）を作る講師向けSkill．全科目対応．",
+  "author": {
+    "name": "きりょう"
+  },
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "対策問題集づくり",
+    "shortDescription": "過去問の形式に合わせたオリジナル問題集をPDFで作る",
+    "longDescription": "塾・学校の講師向け．志望校や検定の過去問・公式サンプルを調べ，形式と難易度をそろえたオリジナル問題を作り，問題冊子PDFと解答・解説PDFを納品します．全科目対応．過去問の本文は複製しません．",
+    "developerName": "きりょう",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "英検2級の長文読解（内容一致選択）の対策問題を，本番と同じ難易度で2セット作って．",
+      "〇〇大学の一般選抜（数学）の確率の対策問題を，やや易しめで3セット作って．"
+    ],
+    "websiteURL": "https://github.com/YukiKiryo/exam-material-builder"
+  },
+  "homepage": "https://github.com/YukiKiryo/exam-material-builder",
+  "repository": "https://github.com/YukiKiryo/exam-material-builder"
+}

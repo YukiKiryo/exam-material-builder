@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""生成したPDFを機械的に検証し，目視確認用の画像を作る．
+
+使い方:
+    python validate_pdf.py 問題.pdf [--expect-pages 5] [--expect-text 大問1 --expect-text 大問2]
+                           [--render-dir check_images]
+
+調べること:
+  * ページ数（--expect-pages を指定したとき）
+  * 各ページに文字があるか，期待する文字列（見出しなど）が含まれるか
+  * 文字がページの端に近すぎないか（はみ出しの疑い）
+  * 本文の文字の大きさが全ページで共通か
+  * 行頭に句読点・閉じ括弧が来ていないか（禁則）
+  * 文字化け（U+FFFD）がないか
+  * --render-dir を指定すると，各ページのPNGと一覧画像（contact_sheet.png）を書き出す
+
+終了コード: すべて合格なら0，不合格があれば1．
+必要なライブラリ: pdfplumber．画像化は pypdfium2 または pdftoppm（どちらかがあればよい）．
+"""
+import argparse
+import collections
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+import pdfplumber
+
+CANNOT_START = set("，．、。,.?!？！：；:;）)」』】〕］]｝}〉》〟’”ー～…‥・")
+
+
+def render_pages(pdf_path, out_dir, dpi=80):
+    os.makedirs(out_dir, exist_ok=True)
+    paths = []
+    try:
+        import pypdfium2 as pdfium
+        pdf = pdfium.PdfDocument(pdf_path)
+        for i in range(len(pdf)):
+            img = pdf[i].render(scale=dpi / 72).to_pil()
+            p = os.path.join(out_dir, f"page_{i + 1:02d}.png")
+            img.save(p)
+            paths.append(p)
+    except ImportError:
+        if not shutil.which("pdftoppm"):
+            print("[warn] pypdfium2もpdftoppmもないため画像化をスキップした．PDFを直接開いて目視すること．",
+                  file=sys.stderr)
+            return []
+        subprocess.run(["pdftoppm", "-png", "-r", str(dpi), pdf_path, os.path.join(out_dir, "page")],
+                       check=True)
+        paths = sorted(os.path.join(out_dir, f) for f in os.listdir(out_dir) if f.startswith("page"))
+    try:
+        from PIL import Image
+        imgs = [Image.open(p) for p in paths]
+        if imgs:
+            cols = min(4, len(imgs))
+            rows = (len(imgs) + cols - 1) // cols
+            w, h = imgs[0].size
+            sheet = Image.new("RGB", (cols * w, rows * h), "white")
+            for k, im in enumerate(imgs):
+                sheet.paste(im, ((k % cols) * w, (k // cols) * h))
+            sheet.save(os.path.join(out_dir, "contact_sheet.png"))
+    except ImportError:
+        pass
+    return paths
+
+
+def main():
+    ap = argparse.ArgumentParser(description="教材PDFの検証")
+    ap.add_argument("pdf")
+    ap.add_argument("--expect-pages", type=int)
+    ap.add_argument("--expect-text", action="append", default=[])
+    ap.add_argument("--edge-pt", type=float, default=20.0, help="端からこの距離(pt)以内の文字を警告する")
+    ap.add_argument("--render-dir")
+    a = ap.parse_args()
+
+    problems, notes = [], []
+    with pdfplumber.open(a.pdf) as pdf:
+        n = len(pdf.pages)
+        all_text = ""
+        page_main_sizes = []
+        for i, page in enumerate(pdf.pages, 1):
+            text = page.extract_text() or ""
+            all_text += text + "\n"
+            if not text.strip():
+                problems.append(f"p{i}: 文字が抽出できない（空ページかフォント不具合）")
+            if "�" in text:
+                problems.append(f"p{i}: 文字化け（U+FFFD）がある")
+            edge = [c for c in page.chars if c["x0"] < a.edge_pt or c["x1"] > page.width - a.edge_pt
+                    or c["top"] < a.edge_pt or c["bottom"] > page.height - a.edge_pt]
+            if edge:
+                problems.append(f"p{i}: 端から{a.edge_pt}pt以内に文字が{len(edge)}個ある（はみ出しの疑い）："
+                                + "".join(c["text"] for c in edge[:20]))
+            sizes = collections.Counter(round(c["size"], 1) for c in page.chars if c["text"].strip())
+            if sizes:
+                page_main_sizes.append(sizes.most_common(1)[0][0])
+            for line in page.extract_text_lines():
+                t = line["text"].lstrip()
+                if t and t[0] in CANNOT_START:
+                    problems.append(f"p{i}: 行頭に「{t[0]}」がある：{t[:30]}")
+    if a.expect_pages is not None and n != a.expect_pages:
+        problems.append(f"ページ数が{n}（期待値{a.expect_pages}）")
+    for s in a.expect_text:
+        if s not in all_text:
+            problems.append(f"期待する文字列が見つからない：{s}")
+    if len(set(page_main_sizes)) > 1:
+        problems.append(f"本文の文字の大きさがページによって違う：{page_main_sizes}")
+
+    images = render_pages(a.pdf, a.render_dir) if a.render_dir else []
+    if a.render_dir and images:
+        notes.append(f"目視用画像：{a.render_dir}/contact_sheet.png ほか{len(images)}枚")
+
+    result = {"pdf": a.pdf, "pages": n, "main_font_size_by_page": page_main_sizes,
+              "status": "PASS" if not problems else "FAIL", "problems": problems, "notes": notes}
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    sys.exit(0 if not problems else 1)
+
+
+if __name__ == "__main__":
+    main()
