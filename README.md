@@ -33,6 +33,7 @@
 - [ChatGPTに入れる](#chatgptに入れる)
 - [ふだんの使い方](#ふだんの使い方)
 - [困ったとき](#困ったとき)
+- [版の一覧（過去の版のダウンロード）](#版の一覧過去の版のダウンロード)
 
 ---
 
@@ -53,11 +54,11 @@
 
 ClaudeとChatGPTの人はこの準備はいりません（ClaudeでZIPを使う方法を選ぶ人だけ必要です）．
 
-1. このページを下にスクロールせず，**画面の右側**を見ます．「About」の下に **Releases** という欄があります．
-2. その中の **v1.0.0（初版）**（緑の「Latest」が付いているもの）をクリックします．
-3. 開いたページの下の方にある **Assets** の中の **`exam-material-builder.zip`** をクリックします．
-   - 同じ欄にある「Source code (zip)」は**違うファイル**です．押さないでください．
-4. ダウンロードフォルダに `exam-material-builder.zip` が保存されます．
+1. 次のリンクをクリックします．最新版のZIPファイルがダウンロードされます．
+   - **[exam-material-builder.zip（最新版）をダウンロード](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder.zip)**
+2. ダウンロードフォルダに `exam-material-builder.zip` が保存されます．
+
+古い版が必要なときは，[版の一覧](#版の一覧過去の版のダウンロード)からダウンロードできます．
 
 > **Macで Safari を使っている人へ**
 > Safariは，ダウンロードしたZIPを自動で開いて（展開して）しまうことがあります．ダウンロードフォルダに `exam-material-builder.zip` ではなく `exam-material-builder` という**フォルダ**ができていたら，次のどちらかにしてください．
@@ -275,7 +276,7 @@ AIはこの順番で進めます．
 | 困ったこと | やること |
 |---|---|
 | ダウンロードしたのがZIPではなくフォルダになっている | [準備](#準備zipファイルをダウンロードするgeminiの人)の「Macで Safari を使っている人へ」を見てください． |
-| Claudeで「アップロードに失敗」と出る | ZIPを展開していないか確認してください．「Source code (zip)」ではなく `exam-material-builder.zip` を使っているかも確認してください． |
+| Claudeで「アップロードに失敗」と出る | ZIPを展開していないか確認してください．[準備](#準備zipファイルをダウンロードするgeminiの人)のリンクからダウンロードした `exam-material-builder.zip` を使っているかも確認してください（GitHubの緑の「Code」ボタンから落としたZIPは中身が違います）． |
 | Claudeで マーケットプレイスを追加 が見つからない | 会社や学校のプランでは管理者が止めている場合があります．[ZIPファイルをアップロードして入れる方法](#claudeに入れる)を使ってください． |
 | Claudeで頼んでもSkillが使われない | **プラグイン**（またはスキル）の一覧で有効になっているか，**設定 → 機能** でファイル作成の機能がオンか確認してください． |
 | Geminiで頼んでもSkillが使われない | **カスタマイズ → スキル** の **インストール済み** に入っているか確認してください．**すべて** の欄にしかない場合は，横の **…** から **インストール** を押します． |
@@ -287,9 +288,33 @@ AIはこの順番で進めます．
 
 ### 新しい版が出たとき
 
-- **Claude**：手順2で **自動的に同期** をオンにしていれば，自動で最新になります（ZIPで入れた人は，古いスキルを削除してから新しいZIPで入れ直します）．
-- **Gemini**：古いスキルを一覧から削除してから，新しいZIPで同じ手順をやり直します．
+- **Claude**：手順2で **自動的に同期** をオンにしていれば，自動で最新になります（ZIPで入れた人は，古いスキルを削除してから，[準備](#準備zipファイルをダウンロードするgeminiの人)のリンクで最新のZIPをダウンロードして入れ直します）．
+- **Gemini**：古いスキルを一覧から削除してから，[準備](#準備zipファイルをダウンロードするgeminiの人)のリンクで最新のZIPをダウンロードし，同じ手順をやり直します．
 - **ChatGPT**：Pluginsの画面でマーケットプレイスを更新し，**対策問題集づくり** の更新が出たら更新します．
+
+---
+
+## 版の一覧（過去の版のダウンロード）
+
+ふだんは[最新版](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder.zip)を使ってください．古い版は，前の動きに戻したいときなどに使います．どれもGemini・ClaudeのZIPでの入れ方は同じです．
+
+| 版 | 主な変更 | ダウンロード |
+|---|---|---|
+| v1.7.0（最新） | 解答・解説PDFの1ページ目に解答・配点表（正解・配点・正否・得点，小計・合計）を追加 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.7.0.zip) |
+| v1.6.0 | 最初に作成時間の目安を示す．問題冊子と解答・解説をそれぞれ作成→検品→納品の段階で進める．B4順番どおりで大問が1面に収まらないときは白紙の面を挟む | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.6.0.zip) |
+| v1.5.2 | 文字の最小サイズをA4・B4とも12ptにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.5.2.zip) |
+| v1.5.1 | 大問が収まらないときに本文を減らす案を出さないようにした．下の不具合を修正 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.5.1.zip) |
+| v1.5.0 ⚠ | 両面印刷でページをめくりながら解かせないことをページの基本ルールにした（**不具合あり**．下を参照） | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.5.0.zip) |
+| v1.4.1 ⚠ | 単元モードは大問を続けて詰めるのを既定にし，難易度の配分は必ず講師に聞く | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.4.1.zip) |
+| v1.4.0 ⚠ | 単元モード（学年・教科・単元名で範囲を決めて演習プリントを作る）を追加 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.4.0.zip) |
+| v1.3.0 ⚠ | 資料が見つからないときの進め方を追加 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.3.0.zip) |
+| v1.2.0 ⚠ | B4に2ページずつのとき，ページの並べ方（順番どおり／中とじ冊子）を講師に聞く | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.2.0.zip) |
+| v1.1.0 ⚠ | 問題冊子の判型（A4／B4中とじ冊子）を選べるようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.1.0.zip) |
+| v1.0.0 ⚠ | 初版 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.0.0.zip) |
+
+### 確認されている不具合
+
+- **v1.0.0〜v1.5.0（⚠の版）**：PDFの検証スクリプト（`validate_pdf.py`）が，ページ番号やフッターの小さい文字（9pt）を本文の文字として数えてしまいます．そのため，本文が少ないページがあると「本文の文字の大きさがページによって違う」と**誤って不合格**になることがあります．作られるPDFそのものには問題ありません．v1.5.1で直しました．
 
 ---
 
@@ -299,6 +324,7 @@ AIはこの順番で進めます．
 .
 ├── .agents/plugins/marketplace.json      # ChatGPT用マーケットプレイスの定義
 ├── .claude-plugin/marketplace.json       # Claude用マーケットプレイスの定義
+├── releases/                             # ZIPで入れる人向けのZIP（最新版と各版）
 └── plugins/exam-material-builder/
     ├── plugin.json                       # プラグインの定義
     ├── .codex-plugin/plugin.json         # ChatGPT・Codex用の表示設定
