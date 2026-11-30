@@ -28,6 +28,7 @@ import sys
 
 import pdfplumber
 
+FOOTER_ZONE_PT = 45  # 下端からこの範囲はページ番号・フッター
 CANNOT_START = set("，．、。,.?!？！：；:;）)」』】〕］]｝}〉》〟’”ー～…‥・")
 
 
@@ -102,7 +103,9 @@ def main():
                 if edge:
                     problems.append(f"{where}: 端から{a.edge_pt}pt以内に文字が{len(edge)}個ある（はみ出しの疑い）："
                                     + "".join(c["text"] for c in edge[:20]))
-                page_sizes.update(round(c["size"], 1) for c in reg.chars if c["text"].strip())
+                # ページ番号・フッター（下端から45pt以内）は本文の大きさに数えない
+                page_sizes.update(round(c["size"], 1) for c in reg.chars
+                                  if c["text"].strip() and c["bottom"] < page.height - FOOTER_ZONE_PT)
                 for line in reg.extract_text_lines():
                     t = line["text"].lstrip()
                     if t and t[0] in CANNOT_START:
