@@ -91,9 +91,7 @@
           "add_functions": [
             {
               "expr": "x+1",
-              "style": "dashed",
-              "label": "y＝x＋1",
-              "label_x": 4.6
+              "style": "dashed"
             }
           ],
           "add_points": {
@@ -122,7 +120,7 @@
         },
         {
           "type": "text",
-          "text": "参考：直線 y＝x＋1 とは，点P(－1, 0) と点R(4, 5) で交わる．"
+          "text": "参考：図の破線は直線 y＝x＋1 で，放物線とは点P(－1, 0) と点R(4, 5) で交わる．"
         }
       ]
     },

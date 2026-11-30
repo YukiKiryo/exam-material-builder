@@ -115,8 +115,7 @@
           "grid": true,
           "functions": [
             {
-              "expr": "x**2-2*x-3",
-              "label": "y＝x²－2x－3"
+              "expr": "x**2-2*x-3"
             }
           ],
           "points": {
