@@ -3,7 +3,7 @@
 
 使い方:
     python build_pdf.py 教材.json 出力.pdf [--layout a4|b4-2up|b4-booklet] [--font フォント.ttf]
-                        [--min-size 9] [--max-size 16]
+                        [--min-size 10.5] [--max-size 16]
 
 判型（--layout．JSONの "layout" でも指定できる．コマンドの指定が優先）:
   * a4（既定）  ：A4縦に1ページずつ．
@@ -20,6 +20,11 @@
                      ときは，その大問の前で改ページする．改ページしても1ページに収まらない大問だけは
                      ページをまたぐが，その場合も設問（問題文・選択肢・解答欄）の途中では切らない．
                      文字の大きさは --size，JSONの "font_size"，どちらもなければ 12pt．
+
+ページの基本ルール（両面印刷でページをめくりながら解かせない）:
+  * 1つの大問は1ページ（B4では1面）の中に収め，両面印刷しても問題の途中でページをめくらずに解けるようにする．
+  * 収めるために文字を読みにくい大きさまで小さくしない（最小は --min-size，既定10.5pt）．
+  * それでも収まらない大問はページをまたがせ，結果の "duplex_ok" を false にして片面印刷をすすめる．
 
 レイアウトの約束:
   * 大問（sections の1要素）ごとに改ページし，1つの大問を1ページ（B4冊子では1面）に収める．
@@ -371,18 +376,22 @@ def fits(doc, size, font, base_dir):
 def choose_size(doc, font, base_dir, min_size, max_size, fixed=None):
     if fixed:
         return fixed, fits(doc, fixed, font, base_dir)
+    # 最小の大きさでも収まらない大問は，どうせページをまたぐので，その大問のために全体を小さくしない
+    unavoidable = set(fits(doc, min_size, font, base_dir))
     size = max_size
     while size >= min_size:
         over = fits(doc, size, font, base_dir)
-        if not over:
-            return size, []
+        if set(over) <= unavoidable:
+            return size, over
         size = round(size - 0.25, 2)
-    return min_size, fits(doc, min_size, font, base_dir)
+    return min_size, sorted(unavoidable)
 
 
 def build(doc, out_path, font, base_dir, size, flow=False):
+    """PDFを作り，（ページ数，ページをまたいだ大問の番号）を返す．"""
     s = Styles(font, size)
     story = []
+    spans = []
     for i, sec in enumerate(doc["sections"]):
         if i > 0 and not flow:
             story.append(PageBreak())
@@ -396,6 +405,7 @@ def build(doc, out_path, font, base_dir, size, flow=False):
                 story.append(KeepTogether(flat))
             else:
                 # 1ページに収まらない大問は，設問の切れ目でだけページをまたぐ
+                spans.append(i + 1)
                 for g in groups:
                     story.append(KeepTogether(g))
                 story.append(Spacer(1, s.size * 0.8))
@@ -416,7 +426,7 @@ def build(doc, out_path, font, base_dir, size, flow=False):
                             topMargin=MARGIN_TOP, bottomMargin=MARGIN_BOTTOM + FOOTER_SPACE,
                             title=doc.get("title", ""), author=doc.get("author", ""))
     pdf.build(story, onFirstPage=on_page, onLaterPages=on_page)
-    return pdf.page
+    return pdf.page, spans
 
 
 def booklet_order(n_pages):
@@ -489,13 +499,28 @@ def build_booklet(doc, out_path, font, base_dir, size, mode="b4-booklet"):
     return pdf.page, n_pages
 
 
+def print_advice(spans):
+    """両面印刷してよいか（ページをめくらずに解けるか）を返す．"""
+    if spans:
+        return {"duplex_ok": False,
+                "print": f"大問 {spans} がページをまたぐため，片面印刷をすすめる（両面だと解く途中でページをめくることになる）"}
+    return {"duplex_ok": True, "print": "どの大問も1ページに収まっているので，両面印刷してよい"}
+
+
+def warn_spans(spans, size):
+    if spans:
+        print(f"[warn] 大問 {spans} は{size}ptでも1ページに収まらずページをまたぐ．文字はこれ以上小さくしない．"
+              "講師に片面印刷をすすめるか，大問を分ける・本文量を見直すかを相談すること．", file=sys.stderr)
+
+
 def main():
     ap = argparse.ArgumentParser(description="教材JSONからPDFを作る")
     ap.add_argument("json_path")
     ap.add_argument("out_pdf")
     ap.add_argument("--layout", choices=sorted(LAYOUTS), help="判型．省略時はJSONの layout，なければ a4")
     ap.add_argument("--font", help="日本語TrueTypeフォント（.ttf/.ttc）のパス")
-    ap.add_argument("--min-size", type=float, default=9.0)
+    ap.add_argument("--min-size", type=float, default=10.5,
+                    help="自動調整で使う最小の文字の大きさ．読みにくくなるので既定より小さくしない")
     ap.add_argument("--max-size", type=float, default=16.0)
     ap.add_argument("--size", type=float, help="文字の大きさを固定する（自動調整しない）")
     a = ap.parse_args()
@@ -517,34 +542,37 @@ def main():
         if layout != "a4":
             sys.exit("[error] page_break: none（大問を続けて並べる）はA4でだけ使える．")
         size = a.size or float(doc.get("font_size", 12))
-        pages = build(doc, a.out_pdf, font, base_dir, size, flow=True)
+        pages, spans = build(doc, a.out_pdf, font, base_dir, size, flow=True)
         print(json.dumps({"output": a.out_pdf, "layout": layout, "page_break": "none", "font": font_path,
-                          "font_size_pt": size, "sections": len(doc["sections"]), "pages": pages},
+                          "font_size_pt": size, "sections": len(doc["sections"]), "pages": pages,
+                          "sections_over_one_page": spans, **print_advice(spans)},
                          ensure_ascii=False))
+        warn_spans(spans, size)
         return
     size, over = choose_size(doc, font, base_dir, a.min_size, a.max_size, a.size)
 
     if layout in ("b4-2up", "b4-booklet"):
         if over:
             sys.exit(f"[error] 大問 {[i + 1 for i in over]} が{size}ptでもB5の1面に収まらない．"
-                     "B4では並びが崩れるためPDFを作らない．大問を分けるか本文量を減らすこと．")
+                     "B4では並びが崩れるためPDFを作らない．文字はこれ以上小さくしない．"
+                     "大問を分ける，本文量を減らす，A4にして片面印刷にする，のどれにするか講師に相談すること．")
         sheets, n_pages = build_booklet(doc, a.out_pdf, font, base_dir, size, mode=layout)
         how = ("B4横・両面印刷（短辺とじ）．印刷した紙を順に重ねて二つ折りにする" if layout == "b4-booklet"
                else "B4横・片面印刷（両面にする場合は短辺とじ）．順に重ねて左上などをとじる")
         report = {"output": a.out_pdf, "layout": layout, "font": font_path, "font_size_pt": size,
                   "sections": len(doc["sections"]), "logical_pages": n_pages,
-                  "blank_pages": n_pages - len(doc["sections"]), "pdf_pages": sheets, "print": how}
+                  "blank_pages": n_pages - len(doc["sections"]), "pdf_pages": sheets,
+                  "sections_over_one_page": [], "duplex_ok": True, "print": how}
         print(json.dumps(report, ensure_ascii=False))
         return
 
-    pages = build(doc, a.out_pdf, font, base_dir, size)
+    pages, _ = build(doc, a.out_pdf, font, base_dir, size)
+    spans = [i + 1 for i in over]
     report = {"output": a.out_pdf, "layout": layout, "font": font_path, "font_size_pt": size,
               "sections": len(doc["sections"]), "pages": pages,
-              "sections_over_one_page": [i + 1 for i in over]}
+              "sections_over_one_page": spans, **print_advice(spans)}
     print(json.dumps(report, ensure_ascii=False))
-    if over:
-        print(f"[warn] 大問 {report['sections_over_one_page']} は{a.min_size}ptでも1ページに収まらない．"
-              "大問を分けるか，本文量を見直すこと．", file=sys.stderr)
+    warn_spans(spans, size)
 
 
 if __name__ == "__main__":
