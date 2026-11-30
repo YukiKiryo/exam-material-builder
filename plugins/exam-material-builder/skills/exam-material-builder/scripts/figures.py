@@ -256,7 +256,8 @@ def _dir_offset(c, p, center, dist):
 
 
 POS = {"n": (0, 1), "s": (0, -1), "e": (1, 0), "w": (-1, 0), "ne": (0.8, 0.8), "nw": (-0.8, 0.8),
-       "se": (0.8, -0.8), "sw": (-0.8, -0.8)}
+       "se": (0.8, -0.8), "sw": (-0.8, -0.8), "nne": (0.45, 0.85), "nnw": (-0.45, 0.85),
+       "sse": (0.45, -0.85), "ssw": (-0.45, -0.85)}
 
 
 def _point_label(c, name, p, center, pos=None, text=None, nbrs=None):
@@ -265,7 +266,9 @@ def _point_label(c, name, p, center, pos=None, text=None, nbrs=None):
     s = text if text is not None else name
     d = c.size * 0.9
     x, y = c.P(*p)
-    if pos in POS:
+    if isinstance(pos, (list, tuple)) and len(pos) == 2:
+        x, y = x + float(pos[0]) * d, y + float(pos[1]) * d  # [右へ, 上へ]（文字の大きさを1とした量）
+    elif pos in POS:
         x, y = x + POS[pos][0] * d, y + POS[pos][1] * d
     elif nbrs:
         angs = sorted({round(math.atan2(c.P(*q)[1] - y, c.P(*q)[0] - x), 6) for q in nbrs
@@ -1048,11 +1051,11 @@ def render_solid(spec, font, size, max_w, max_h):
     center = [(x0 + x1) / 2, (y0 + y1) / 2]
     draw_items(c, pts2, extra, center)
     if shape == "cuboid":
-        # 直方体の内側にくる頂点（手前の上の右 B と，奥の下の左 H）は，名前が辺に寄りすぎないよう
-        # B は右下，H は左上に置く（label_pos で変えられる）
+        # 直方体の内側にくる頂点（手前の上の右 B と，奥の下の左 H）は，
+        # B は上の面の中（頂点のすぐ上の少し左），H は手前の面の中（頂点の右下）に置く（label_pos で変えられる）
         names = spec.get("labels") or list("ABCDEFGH")
         spec = dict(spec)
-        spec["label_pos"] = dict({names[1]: "se", names[7]: "nw"}, **spec.get("label_pos", {}))
+        spec["label_pos"] = dict({names[1]: "nnw", names[7]: "se"}, **spec.get("label_pos", {}))
     _labels(c, pts2, spec, center, neighbors(pts2, extra, edges.keys()))
     return c.drawing()
 
