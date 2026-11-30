@@ -1,0 +1,14 @@
+{
+  "name": "exam-material-builder",
+  "description": "講師向け教材づくり：過去問の形式に合わせたオリジナルの対策問題集をPDFで作るSkill",
+  "owner": {
+    "name": "きりょう"
+  },
+  "plugins": [
+    {
+      "name": "exam-material-builder",
+      "source": "./plugins/exam-material-builder",
+      "description": "過去問・公式サンプルの形式と難易度に合わせたオリジナルの対策問題集（問題PDFと解答・解説PDF）を作る．全科目対応．"
+    }
+  ]
+}
