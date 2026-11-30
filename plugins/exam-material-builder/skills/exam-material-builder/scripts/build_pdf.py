@@ -355,6 +355,167 @@ def cover_flowables(doc, s):
     return out
 
 
+SCORE_TABLE = -1  # fits() で「採点表が1ページに収まらない」ことを表す番号
+LONG_CORRECT = 14  # これより長い正答（記述の模範解答など）は採点表では「解説参照」にする
+
+
+def _fmt_pts(v):
+    return str(int(v)) if float(v).is_integer() else str(v)
+
+
+def section_label(sec, i):
+    """採点表の「問題番号」欄の文字．score_label がなければ見出しの最初の語，それもなければ「大問i」．"""
+    if sec.get("score_label"):
+        return str(sec["score_label"])
+    head = str(sec.get("heading", "")).strip()
+    return re.split(r"[\s　]+", head)[0] if head else f"大問{i}"
+
+
+def check_score_doc(doc):
+    """採点表を作れるか調べ，問題があればエラーで止める．（合計点）を返す．"""
+    missing, total = [], 0.0
+    for i, sec in enumerate(doc["sections"], 1):
+        for b in sec.get("blocks", []):
+            if b.get("type") != "answer":
+                continue
+            if b.get("points") in (None, ""):
+                missing.append(f"{section_label(sec, i)} {b.get('number', '')}")
+            else:
+                total += float(b["points"])
+    if missing:
+        sys.exit(f"[error] score_table: true なのに配点（points）がない解答がある：{missing}")
+    if doc.get("total_points") not in (None, "") and abs(total - float(doc["total_points"])) > 1e-9:
+        sys.exit(f"[error] 配点の合計が{_fmt_pts(total)}点で，total_points（{doc['total_points']}点）と合わない．")
+    return total
+
+
+def _score_table(secs, start, s, font, width, use_no, total=None):
+    """sections の一部（start は最初の大問の番号）から採点表のTableを作る．total を渡すと合計の行を付ける．
+    （Table，＊を使ったか，順不同を使ったか）を返す．"""
+    star = order_free = False
+    cs = ParagraphStyle("score_c", fontName=font, fontSize=s.size, leading=s.size * 1.25,
+                        alignment=TA_CENTER, wordWrap="CJK")
+
+    def c(text):
+        return Paragraph(esc(text), cs)
+
+    header = ["問題\n番号\n(配点)", "設問"] + (["解答\n番号"] if use_no else []) + ["正解", "配点", "正否", "得点"]
+    # 列の幅：中身がいちばん長いものに合わせ，余りは正解と得点（書き込む欄）に回す
+    def w(text):
+        return max(pdfmetrics.stringWidth(x, font, s.size) for x in str(text).split("\n")) + 6
+    cols = [[f"{section_label(x, i)}" for i, x in enumerate(secs, start)] + ["（000）"],
+            [b.get("number", "") for x in secs for b in x.get("blocks", []) if b.get("type") == "answer"]
+            + ["小計"]]
+    if use_no:
+        cols.append([b.get("answer_no", "") for x in secs for b in x.get("blocks", []) if b.get("type") == "answer"])
+    cols += [["000"], ["00＊"], ["○"], ["000"]]
+    need = [max([w(h)] + [w(v) for v in vals]) for h, vals in zip(header, cols)]
+    extra = width - sum(need)
+    if extra >= 0:
+        cw = need[:]
+        cw[-4] += extra * 0.6
+        cw[-1] += extra * 0.4
+    else:
+        cw = [x * width / sum(need) for x in need]
+    rows = [[c(h) for h in header]]
+    ncol = len(header)
+    i_pts = ncol - 3
+    pad = s.size * 0.25
+    style = [("GRID", (0, 0), (-1, -1), 0.5, colors.black),
+             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+             ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#EEEEEE")),
+             ("LEFTPADDING", (0, 0), (-1, -1), 2), ("RIGHTPADDING", (0, 0), (-1, -1), 2),
+             ("TOPPADDING", (0, 0), (-1, -1), pad), ("BOTTOMPADDING", (0, 0), (-1, -1), pad)]
+    for i, sec in enumerate(secs, start):
+        ans = [b for b in sec.get("blocks", []) if b.get("type") == "answer"]
+        if not ans:
+            continue
+        sub = sum(float(b["points"]) for b in ans)
+        first = len(rows)
+        for b in ans:
+            corr = str(b.get("table_correct", b.get("correct", "")))
+            if len(corr) > LONG_CORRECT:
+                corr = "解説参照"
+            pts = _fmt_pts(float(b["points"]))
+            if b.get("all_or_nothing"):
+                pts += "＊"
+                star = True
+            if b.get("order_free"):
+                order_free = True
+            rows.append(["", c(b.get("number", ""))] + ([c(b.get("answer_no", ""))] if use_no else [])
+                        + [c(corr), c(pts), "", ""])
+        rows.append([""] + [c("小計")] + [""] * (i_pts - 2) + [c(_fmt_pts(sub)), "", ""])
+        last = len(rows) - 1
+        rows[first][0] = c(f"{section_label(sec, i)}\n（{_fmt_pts(sub)}）")
+        style += [("SPAN", (0, first), (0, last)),
+                  ("SPAN", (1, last), (i_pts - 1, last)),
+                  ("BACKGROUND", (1, last), (i_pts, last), colors.HexColor("#F5F5F5")),
+                  ("BACKGROUND", (ncol - 2, last), (ncol - 2, last), colors.HexColor("#DDDDDD"))]
+    if total is not None:
+        rows.append([c("合計")] + [""] * (i_pts - 1) + [c(_fmt_pts(total)), "", ""])
+        last = len(rows) - 1
+        style += [("SPAN", (0, last), (i_pts - 1, last)),
+                  ("SPAN", (ncol - 2, last), (ncol - 1, last)),
+                  ("BACKGROUND", (0, last), (i_pts, last), colors.HexColor("#F5F5F5")),
+                  ("LINEABOVE", (0, last), (-1, last), 1.2, colors.black)]
+    tbl = Table(rows, colWidths=cw, repeatRows=1)
+    tbl.setStyle(TableStyle(style))
+    return tbl, star, order_free
+
+
+def _score_notes(s, star, order_free):
+    notes = []
+    if star:
+        notes.append("＊は，全部正解の場合のみ点を与える．")
+    if order_free:
+        notes.append("－（ハイフン）でつながれた正解は，順序を問わない．")
+    if not notes:
+        return []
+    ind = s.note.fontSize * 3  # 「（注）」の幅だけ2行目以降を下げる
+    st = ParagraphStyle("score_note", parent=s.note, leftIndent=ind, firstLineIndent=-ind)
+    return [Spacer(1, s.size * 0.4),
+            P("（注）" + "<br/>".join(f"{k}　{esc(n)}" for k, n in enumerate(notes, 1)), st, FRAME_INNER_W)]
+
+
+def score_table_flowables(doc, s, font, with_cover=False):
+    """解答・配点表（採点表）を作る．大問ごとに「設問・（解答番号）・正解・配点・正否・得点」を並べ，
+    大問ごとの小計と合計の欄を付ける．正否と得点の欄は空欄（採点するときに書き込む）．
+    1ページに収まればそのまま，収まらなければ左右2列に分けて1ページに収める．それでも収まらなければ
+    1列のままページをまたぐ．（Flowableのリスト，1ページに収まったか）を返す．"""
+    total = check_score_doc(doc)
+    secs = doc["sections"]
+    use_no = any(b.get("answer_no") not in (None, "")
+                 for sec in secs for b in sec.get("blocks", []) if b.get("type") == "answer")
+    title = doc.get("score_table_title") or f"解答・配点（{_fmt_pts(total)}点満点）"
+    head = (cover_flowables(doc, s) if with_cover else []) + [Paragraph(esc(title), s.heading)]
+    tw = FRAME_INNER_W - 2
+
+    one, star, of = _score_table(secs, 1, s, font, tw, use_no, total)
+    out = head + [one] + _score_notes(s, star, of)
+    if height_of(out) <= FRAME_H:
+        return out, True
+    # 左右2列：行数がなるべくそろう位置で大問を分ける
+    sizes = [len([b for b in x.get("blocks", []) if b.get("type") == "answer"]) + 1 for x in secs]
+    best_k, best = 1, None
+    for k in range(1, len(secs)):
+        m = max(sum(sizes[:k]), sum(sizes[k:]) + 1)
+        if best is None or m < best:
+            best_k, best = k, m
+    if len(secs) >= 2:
+        gap = s.size * 0.8
+        cw = (tw - gap) / 2
+        left, s1, o1 = _score_table(secs[:best_k], 1, s, font, cw, use_no)
+        right, s2, o2 = _score_table(secs[best_k:], best_k + 1, s, font, cw, use_no, total)
+        outer = Table([[left, "", right]], colWidths=[cw, gap, cw])
+        outer.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"),
+                                   ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                                   ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+        out2 = head + [outer] + _score_notes(s, s1 or s2, o1 or o2)
+        if height_of(out2) <= FRAME_H:
+            return out2, True
+    return out, False
+
+
 def height_of(flowables):
     h = 0.0
     for f in flowables:
@@ -363,16 +524,29 @@ def height_of(flowables):
     return h
 
 
+def score_report(doc, size, font):
+    """採点表の要約（満点，1ページに収まったか）．"""
+    s = Styles(font, size)
+    _, one = score_table_flowables(doc, s, font, with_cover=doc.get("title_on_first_page", True))
+    if not one:
+        print("[info] 解答・配点表が1ページに収まらないため，大問の切れ目で次のページに続けた．", file=sys.stderr)
+    return {"total_points": float(check_score_doc(doc)), "one_page": one}
+
+
 def fits(doc, size, font, base_dir):
     """各大問が1ページに収まるかを調べ，収まらない大問の番号を返す．"""
     s = Styles(font, size)
     over = []
     for i, sec in enumerate(doc["sections"]):
         fl = section_flowables(sec, s, font, base_dir)
-        if i == 0 and doc.get("title_on_first_page", True):
+        if i == 0 and doc.get("title_on_first_page", True) and not doc.get("score_table"):
             fl = cover_flowables(doc, s) + fl
         if height_of(fl) > FRAME_H:
             over.append(i)
+    if doc.get("score_table"):
+        _, one_page = score_table_flowables(doc, s, font, with_cover=doc.get("title_on_first_page", True))
+        if not one_page:
+            over.append(SCORE_TABLE)
     return over
 
 
@@ -395,10 +569,16 @@ def build(doc, out_path, font, base_dir, size, flow=False):
     s = Styles(font, size)
     story = []
     spans = []
+    scored = bool(doc.get("score_table"))
+    if scored:
+        # 1ページ目（から）に解答・配点表を置き，解説は次のページから始める
+        fl, _ = score_table_flowables(doc, s, font, with_cover=doc.get("title_on_first_page", True))
+        story.extend(fl)
+        story.append(PageBreak())
     for i, sec in enumerate(doc["sections"]):
         if i > 0 and not flow:
             story.append(PageBreak())
-        if i == 0 and doc.get("title_on_first_page", True):
+        if i == 0 and doc.get("title_on_first_page", True) and not scored:
             story.extend(cover_flowables(doc, s))
         if flow:
             groups = section_groups(sec, s, font, base_dir)
@@ -694,6 +874,8 @@ def main():
     layout = a.layout or doc.get("layout", "a4")
     configure_layout(layout)
     font, font_path = register_font(a.font)
+    if doc.get("score_table") and layout != "a4":
+        sys.exit("[error] score_table（解答・配点表）は解答・解説用なのでA4（--layout a4）でだけ使える．")
     page_break = doc.get("page_break", "section")
     if page_break not in ("section", "none"):
         sys.exit(f"[error] page_break は section か none：{page_break}")
@@ -705,10 +887,12 @@ def main():
             print(f"[warn] font_size {size}pt は最小の{a.min_size}ptより小さいので{a.min_size}ptにした．", file=sys.stderr)
             size = a.min_size
         pages, spans = build(doc, a.out_pdf, font, base_dir, size, flow=True)
-        print(json.dumps({"output": a.out_pdf, "layout": layout, "page_break": "none", "font": font_path,
-                          "font_size_pt": size, "sections": len(doc["sections"]), "pages": pages,
-                          "sections_over_one_page": spans, **print_advice(spans)},
-                         ensure_ascii=False))
+        rep = {"output": a.out_pdf, "layout": layout, "page_break": "none", "font": font_path,
+               "font_size_pt": size, "sections": len(doc["sections"]), "pages": pages,
+               "sections_over_one_page": spans, **print_advice(spans)}
+        if doc.get("score_table"):
+            rep["score_table"] = score_report(doc, size, font)
+        print(json.dumps(rep, ensure_ascii=False))
         warn_spans(spans, size)
         return
     size, over = choose_size(doc, font, base_dir, a.min_size, a.max_size, a.size)
@@ -745,10 +929,12 @@ def main():
         return
 
     pages, _ = build(doc, a.out_pdf, font, base_dir, size)
-    spans = [i + 1 for i in over]
+    spans = [i + 1 for i in over if i >= 0]
     report = {"output": a.out_pdf, "layout": layout, "font": font_path, "font_size_pt": size,
               "sections": len(doc["sections"]), "pages": pages,
               "sections_over_one_page": spans, **print_advice(spans)}
+    if doc.get("score_table"):
+        report["score_table"] = score_report(doc, size, font)
     print(json.dumps(report, ensure_ascii=False))
     warn_spans(spans, a.size or a.min_size)
 

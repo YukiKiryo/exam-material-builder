@@ -13,6 +13,8 @@
   * 単元モード：問題JSONに "coverage"（学習項目ごと・難易度ごとの予定の問題数）があるとき，
     各設問の "topic"（学習項目）と "level"（難易度）を数え，予定どおりか，抜け・偏り・
     予定にない項目がないかを調べる．coverage がなくても topic/level があれば配分を報告する．
+  * 解答・配点表：解答JSONが "score_table": true のとき，すべての解答に配点（points）があるか，
+    配点の合計が "total_points" と合うか，順不同（order_free）の正解がハイフンでつながれているか．
 
 終了コード: すべて合格なら0，不合格があれば1．
 """
@@ -66,7 +68,9 @@ def main():
                 x = amap.get(q.get("number"))
                 if x and x.get("correct") is not None:
                     corr = re.sub(r"[（()）．.\s]", "", str(x["correct"]))
-                    if labels and all(labels) and corr not in labels:
+                    # 「2-4」のように複数の正解をつないだものは，それぞれを調べる
+                    parts = [c for c in re.split(r"[-－‐・,，]", corr) if c] or [corr]
+                    if labels and all(labels) and any(c not in labels for c in parts):
                         problems.append(f"大問{i} {q.get('number')}：正答「{x['correct']}」が選択肢の記号{labels}にない")
         for x in ass:
             if x.get("correct") in (None, ""):
@@ -94,10 +98,39 @@ def main():
                 if extra:
                     problems.append(f"予定にない{label}がある：{extra}（仕様書にない内容が入っていないか確認）")
 
+    # ---- 解答・配点表（score_table）：配点の有無と合計 ----
+    scoring = None
+    if ans.get("score_table"):
+        pts, missing = 0.0, []
+        for i, a in enumerate(as_, 1):
+            for x in blocks(a, "answer"):
+                v = x.get("points")
+                if v in (None, ""):
+                    missing.append(f"大問{i} {x.get('number', '')}")
+                    continue
+                try:
+                    v = float(v)
+                except (TypeError, ValueError):
+                    problems.append(f"大問{i} {x.get('number')}：配点（points）が数でない：{v}")
+                    continue
+                if v <= 0:
+                    problems.append(f"大問{i} {x.get('number')}：配点が0以下：{v}")
+                pts += v
+                if x.get("order_free") and not re.search(r"[-－]", str(x.get("correct", ""))):
+                    problems.append(f"大問{i} {x.get('number')}：order_free なのに正解がハイフンでつながれていない")
+        if missing:
+            problems.append(f"配点（points）がない解答がある：{missing}")
+        tp = ans.get("total_points")
+        if tp not in (None, "") and abs(pts - float(tp)) > 1e-9:
+            problems.append(f"配点の合計{pts:g}点が total_points（{tp}点）と合わない")
+        scoring = {"total_points": pts}
+
     result = {"sections": len(ps), "questions": total_q,
               "status": "PASS" if not problems else "FAIL", "problems": problems}
     if distribution is not None:
         result["distribution"] = distribution
+    if scoring is not None:
+        result["scoring"] = scoring
     print(json.dumps(result, ensure_ascii=False, indent=2))
     sys.exit(0 if not problems else 1)
 
