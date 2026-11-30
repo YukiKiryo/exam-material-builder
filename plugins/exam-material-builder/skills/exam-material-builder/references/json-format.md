@@ -50,7 +50,8 @@
 | question | number, text, choices, answer_lines, topic, level | 設問．choices は選択肢の配列，answer_lines は解答欄の行数．topic は学習項目，level は難易度（単元モードでは必須） |
 | answer | number, correct, text, points | 解答・解説．correct が正答，text が解説，points が配点（採点表を作るとき必須） |
 | table | rows, header, col_widths_ratio | 表．rows は2次元配列，header=true で1行目に色を付ける |
-| image | path, width_mm | 図．path はJSONファイルからの相対パス |
+| figure | kind，id ほか | 図（平面図形・関数のグラフ・数直線・統計のグラフ・立体）．下の「図（figure）」を参照 |
+| image | path, width_mm | 画像．path はJSONファイルからの相対パス．`figure` で描けない図に使う |
 | space | lines | 空白（行数） |
 
 ## 解答・配点表（採点表）
@@ -71,6 +72,122 @@
 { "type": "answer", "number": "問5", "answer_no": "28-29", "correct": "2-4", "points": 4,
   "all_or_nothing": true, "order_free": true, "text": "根拠：…" }
 ```
+
+## 図（figure）
+
+`figure` ブロックは，スクリプトが線で描く図（拡大しても荒れない）．図の中の文字は本文と同じ大きさになる．
+
+- **置き場所**：ブロックの順のとおり．設問（`question`）のすぐ後ろに置くと，**その設問の問題文の下（解答欄の上）**に入り，設問と同じページ（B4では同じ面）に置かれる．指示文の下に置きたいときは，大問の最初のブロックにする．
+- **「図は正確とは限らない」の注記**：図のある問題冊子には，題名の下に「※問題の図は，必ずしも正確ではない．」が自動で入る．文言を変えるときはJSONの全体に `"figure_note": "…"`，入れないときは `false`（`"title_on_first_page": false` で題名を出さないときは入らないので，指示文などに書く）．
+- **共通のキー**：`kind`（図の種類），`id`（解説で使い回すときの名前），`width_mm`（図の幅．既定は種類によって55〜100mm．縦が長い図はページに収まるよう自動で小さくなる），`checks`（図の条件）．
+
+### 種類ごとの書き方
+
+**plane（平面図形）**：`points` に点の座標，`draw` に描く部品を並べる．
+
+```json
+{ "type": "figure", "id": "fig1", "kind": "plane", "width_mm": 55,
+  "points": {"A": [0, 0], "B": [6, 0], "C": [0, 8]},
+  "draw": [{"polygon": ["A", "B", "C"]}, {"right_angle": ["B", "A", "C"]},
+           {"segment_label": ["A", "B"], "text": "6cm"}],
+  "checks": [{"length": ["A", "B"], "equals": 6}, {"angle": ["B", "A", "C"], "equals": 90}] }
+```
+
+`draw` に使える部品：
+
+| 部品 | 書き方 | 内容 |
+|---|---|---|
+| segment | `{"segment": ["A", "B"]}` | 線分 |
+| line／ray | `{"line": ["A", "B"]}` | 直線／半直線（図の端まで） |
+| polygon | `{"polygon": ["A", "B", "C"], "fill": "#EEEEEE"}` | 多角形（fill は塗りの色．なくてよい） |
+| circle | `{"circle": {"center": "O", "radius": 3}}` | 円（`"through": "A"` でAを通る円） |
+| arc | `{"arc": {"center": "O", "radius": 3, "from": 0, "to": 90}}` | 弧（角度は度，反時計回り） |
+| angle | `{"angle": ["B", "A", "C"], "label": "θ", "arcs": 1}` | ∠BAC の角の印（arcs は弧の数） |
+| right_angle | `{"right_angle": ["B", "A", "C"]}` | ∠BAC の直角の印 |
+| tick | `{"tick": ["A", "B"], "count": 1}` | 等しい長さの印（count は線の本数） |
+| segment_label | `{"segment_label": ["A", "B"], "text": "6cm"}` | 辺の長さなどの文字（図の外側に置く．`"side": "in"` で内側） |
+| point | `{"point": ["P", "Q"]}` | 点の印（`"open": true` で白丸） |
+| label | `{"label": {"at": [1, 2], "text": "S"}}` | 好きな位置に文字 |
+
+どの部品にも `"style": "dashed"`（破線）／`"dotted"`（点線），`"width"`（線の太さ）を付けられる．点の名前は自動で線に重ならない向きに置く．向きを決めたいときは `"label_pos": {"A": "sw"}`（n，s，e，w，ne，nw，se，sw），出さない点は `"hide_labels": ["H"]`，名前を全部出さないときは `"point_labels": false`．
+
+**graph（関数のグラフ・座標平面）**：
+
+```json
+{ "type": "figure", "id": "fig2", "kind": "graph", "width_mm": 70,
+  "xrange": [-3, 5], "yrange": [-5, 6], "grid": true,
+  "functions": [{"expr": "x**2-2*x-3", "label": "y＝x²－2x－3"}],
+  "fill_between": [{"upper": "x**2-2*x-3", "lower": "0", "domain": [-1, 3]}],
+  "points": {"V": [1, -4]}, "label_pos": {"V": "s"},
+  "checks": [{"on_function": {"expr": "x**2-2*x-3", "points": ["V"]}}] }
+```
+
+- `functions` の `expr` は x の式（`+ - * / **`，`sin cos tan exp log sqrt abs`，`pi e`）．`domain`（xの範囲），`style`，`label`，`label_x`（名前を置くx）も付けられる．範囲の外に出た部分は描かない．
+- `grid`（方眼），`grid_step`，`x_tick`・`y_tick`（目盛りの間隔．なければ自動），`ticks: false`（目盛りなし），`axes: false`（軸なし），`xlabel`・`ylabel`，`origin_label: false`（原点のOを出さない）．
+- 縦横の目盛りは同じ長さにする（関数の形が正しく見える）．縦横を別にしたいときは `"aspect": "auto"` と `height_mm`．
+- `points` の点には黒丸が付く（付けない点は `"hide_points": ["A"]`）．`draw` の部品も使える．
+
+**numberline（数直線）**：
+
+```json
+{ "type": "figure", "kind": "numberline", "range": [-3, 5], "tick": 1, "label_every": 1,
+  "intervals": [{"from": -1, "to": 3, "from_open": true, "to_open": false}],
+  "points": [{"x": 2, "label": "A"}] }
+```
+
+範囲の端を `null` にすると，その向きに限りなく続く範囲になる．複数の範囲は `"level": 2` で段を分ける．端の丸は `*_open: true` で白丸（その数を含まない）．
+
+**stats（統計のグラフ）**：`chart` で種類を決める．
+
+| chart | 書き方 |
+|---|---|
+| bar（棒グラフ） | `"categories": ["A", "B"], "values": [3, 5]` |
+| histogram（ヒストグラム） | `"bins": [0, 10, 20, 30], "counts": [2, 5, 3]`（bins は counts より1つ多い） |
+| box（箱ひげ図） | `"boxes": [{"data": [2, 4, 5, 7, 8], "label": "A組"}]`（data の代わりに min，q1，median，q3，max でもよい．四分位数は教科書の決め方：データを半分に分けたそれぞれの中央値） |
+| scatter（散布図） | `"points": [[1, 2], [3, 4]]` |
+
+`xlabel`，`ylabel`，`xmin`・`xmax`・`ymin`・`ymax`，`x_tick`・`y_tick`，`width_mm`，`height_mm` も付けられる．
+
+**solid（立体の見取図）**：見えない辺は自動で破線になる．
+
+| shape | 書き方 | 頂点の名前（labels で変えられる） |
+|---|---|---|
+| cuboid（直方体） | `"size": [横, 奥行き, 高さ]` | 上の面 ABCD（手前左から），下の面 EFGH（Aの真下がE） |
+| prism（角柱） | `"sides": 3, "radius": 2, "height": 3`（正多角形の底面）または `"base": [[x, y], …]` | 上の面 A，B，C…，続けて下の面 |
+| pyramid（角錐） | prism と同じ．`"apex": [x, y, z]` で頂点の位置 | 頂点 O，底面 A，B，C… |
+| cylinder（円柱） | `"radius": 2, "height": 3` | 下の中心 O，上の中心 O' |
+| cone（円錐） | `"radius": 3, "height": 4` | 底面の中心 O，頂点 A |
+| sphere（球） | `"radius": 2` | 中心 O |
+
+対角線などは `"draw": [{"segment": ["A", "G"]}]` のように頂点の名前で足せる．`checks` は3Dの座標で計算する（例：直方体の対角線 AG の長さ）．
+
+### 図の条件（checks）
+
+問題文に書いた条件を `checks` に書くと，`build_pdf.py` が座標から計算して確かめ，合わなければPDFを作らずに止まる（許す誤差は `"tolerance"`，既定0.1%）．
+
+| 条件 | 書き方 |
+|---|---|
+| 長さ | `{"length": ["A", "B"], "equals": 6}` |
+| 角度（度） | `{"angle": ["B", "A", "C"], "equals": 90}` |
+| 長さの比 | `{"ratio": [["A", "B"], ["B", "C"]], "equals": 2}` |
+| 等しい長さ | `{"equal_length": [["A", "B"], ["C", "D"]]}` |
+| 平行／垂直 | `{"parallel": [["A", "B"], ["C", "D"]]}`，`{"perpendicular": …}` |
+| 一直線上 | `{"collinear": ["B", "H", "C"]}` |
+| 円の上 | `{"on_circle": {"center": "O", "radius": 3, "points": ["A", "B"]}}` |
+| グラフの上 | `{"on_function": {"expr": "x**2", "points": ["P"]}}` |
+
+### 解説で使い回す（extends）
+
+解答JSONに `"figures_from": "問題.json"`（解答JSONから見た問題JSONの場所）を書くと，問題の図を `id` で呼び出せる．`extends` に元の図の `id` を書き，足すものだけを書く．
+
+```json
+{ "type": "figure", "extends": "fig1", "id": "fig1_ans",
+  "add_points": {"H": [3.84, 2.88]},
+  "add": [{"segment": ["A", "H"], "style": "dashed"}, {"right_angle": ["A", "H", "C"]}],
+  "add_checks": [{"collinear": ["B", "H", "C"]}] }
+```
+
+`add`（部品），`add_points`（点），`add_functions`（グラフの曲線），`add_checks`（条件）で足す．ほかのキー（`width_mm`，`label_pos` など）を書くと上書きになる．見本は `assets/sample_figures.json` と `assets/sample_figures_answer.json`．
 
 ## 文字の装飾
 

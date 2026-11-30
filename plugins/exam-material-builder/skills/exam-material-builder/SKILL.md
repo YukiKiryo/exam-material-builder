@@ -3,7 +3,7 @@ name: exam-material-builder
 description: 塾・学校の講師が，生徒の志望校や検定の過去問・公式サンプルの形式と難易度に合わせたオリジナルの対策問題集を作るとき，または学年・教科・単元名を指定してその範囲の演習プリントを作るときに使う．問題と解答・解説を別々のPDFにする．小中高・全科目対応．Use when a teacher asks for original practice problems, mock exams modeled on past entrance-exam or certification questions, or unit worksheets for a given grade, subject and curriculum unit, delivered as problem and answer PDFs.
 license: MIT
 metadata:
-  version: "1.8.0"
+  version: "1.9.0"
   language: ja
 ---
 
@@ -119,6 +119,7 @@ Web検索が使えない，公式の過去問が公開されていない，新�
 - 苦手分野が指定されていれば，その分野の比重を上げる（仕様書で合意した範囲で）．
 - 正答を確かめるため，作問と同時に**正答メモ**（設問番号と正答，根拠の要点）を手元に作っておく．正答メモは問題冊子には載せず，5の解答・解説のもとにする．数学・理科・社会で難易度を測るときは，正答メモを解答JSONの形（`text` に1行1段で解答の手順）で作る．
 - 難易度プロファイルがあるときは，問題JSONができたら `difficulty_stats.py compare` で本番と比べる．**目標の範囲から外れた指標は，講師に聞かずに自動で直し**，範囲に入るまで測り直す（直し方は `references/difficulty.md` の「3. 作った問題と比べて直す」）．本文量や設問数は出題仕様書を優先する．
+- **図**（平面図形・関数のグラフ・座標平面・数直線・統計のグラフ・立体の見取図）は `figure` ブロックで描く（`references/json-format.md` の「図（figure）」）．図は使う設問のすぐ後ろに置く（問題文の下に入る）．座標はコードで計算して決め，問題文の条件を `checks` に書く．条件に合わないとPDFが作られないので，座標を直す．図のある問題冊子には，題名の下に「図は必ずしも正確ではない」の注記が自動で入る．理科の模式図など `figure` で描けない図は，画像（`image` ブロック）で入れる．
 - 問題をJSONにまとめ，「PDFの組み方」に従って問題冊子のPDFを作る．
 
 #### 4-2 検品
@@ -148,6 +149,7 @@ python scripts/validate_pdf.py 問題.pdf --expect-pages <ページ数> --render
 - 外国語の長文には **全訳** を付ける．
 - 記述問題には **模範解答** と **採点の目安**（要素ごとの配点）を付ける．
 - 解説の言語は講師の指定に従う（指定がなければ日本語）．
+- 図を使った問題は，解説でも図を使う．解答JSONに `"figures_from": "問題.json"` を書き，問題の図を `extends` で呼び出して，補助線や答えの点などを書き足す（`references/json-format.md` の「解説で使い回す」）．
 - 解答・配点表を付ける場合は，解答JSONに `"score_table": true` と `"total_points"`（満点）を入れ，各解答に仕様書どおりの `points`（配点）を入れる．マークシート形式なら `answer_no`（解答番号），全部正解のときだけ点を与える設問は `all_or_nothing`，順序を問わない設問は `order_free` も入れる（`references/json-format.md` の「解答・配点表」）．1ページ目に，大問ごとの設問・正解・配点と，**正否・得点を書き込む空欄**，大問ごとの小計と合計の欄が入る．
 - 解答をJSONにまとめ，「PDFの組み方」に従ってPDFを作る．**解答・解説は常にA4**（`--layout a4`）．
 

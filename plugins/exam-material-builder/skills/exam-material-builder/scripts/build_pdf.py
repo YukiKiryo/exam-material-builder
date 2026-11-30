@@ -57,6 +57,9 @@ from reportlab.platypus import (BaseDocTemplate, Frame, FrameBreak, Image, KeepT
                                 Table, TableStyle)
 from reportlab.platypus import paragraph as rl_paragraph
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import figures  # noqa: E402  図（figure ブロック）を描く
+
 # ---- 禁則処理：行頭に来てはいけない文字を追加（全角の，．？！なども含める） ----
 _EXTRA_CANNOT_START = "，．、。？！：；）〉》」』】〕］｝〟’”ー～…‥・"
 textsplit.ALL_CANNOT_START = textsplit.ALL_CANNOT_START + "".join(
@@ -227,6 +230,8 @@ class Styles:
 
 
 SHOW_LEVEL = False  # JSONの "show_level": true で設問番号の前に【基礎】などを出す
+FIGURES = {}  # 図の id → 図の定義（extends で使い回すため．figures_from の問題JSONの図も入る）
+FIGURE_NOTE_DEFAULT = "※問題の図は，必ずしも正確ではない．"
 
 
 def block_flowables(block, s, font, base_dir):
@@ -292,6 +297,12 @@ def block_flowables(block, s, font, base_dir):
             style.append(("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#EEEEEE")))
         tbl.setStyle(TableStyle(style))
         out.append(tbl)
+    elif t == "figure":
+        spec = figures.resolve(block, FIGURES)
+        try:
+            out.append(figures.render(spec, font, s.size, FRAME_INNER_W, FRAME_H * 0.6))
+        except figures.FigureError as e:
+            sys.exit(f"[error] 図 {block.get('id', '')}：{e}")
     elif t == "image":
         path = block["path"]
         if not os.path.isabs(path):
@@ -319,7 +330,19 @@ def section_groups(sec, s, font, base_dir):
     if sec.get("instruction"):
         head.append(P(esc(sec["instruction"]), s.body, FRAME_INNER_W))
         head.append(Spacer(1, s.size * 0.5))
-    groups = [block_flowables(b, s, font, base_dir) for b in sec.get("blocks", [])]
+    groups, prev = [], None
+    for b in sec.get("blocks", []):
+        fl = block_flowables(b, s, font, base_dir)
+        if b.get("type") == "figure" and groups:
+            # 図は直前の問題文・設問と同じページ（面）に置く．設問に解答欄があるときは，
+            # 問題文のすぐ下（解答欄の上）に入れる
+            if prev and prev.get("type") == "question" and prev.get("answer_lines"):
+                groups[-1][-2:-2] = fl
+            else:
+                groups[-1] += fl
+        else:
+            groups.append(fl)
+            prev = b
     if groups:
         groups[0] = head + groups[0]
     else:
@@ -328,15 +351,7 @@ def section_groups(sec, s, font, base_dir):
 
 
 def section_flowables(sec, s, font, base_dir):
-    out = []
-    if sec.get("heading"):
-        out.append(Paragraph("<b>" + esc(sec["heading"]) + "</b>", s.heading))
-    if sec.get("instruction"):
-        out.append(P(esc(sec["instruction"]), s.body, FRAME_INNER_W))
-        out.append(Spacer(1, s.size * 0.5))
-    for b in sec.get("blocks", []):
-        out.extend(block_flowables(b, s, font, base_dir))
-    return out
+    return [f for g in section_groups(sec, s, font, base_dir) for f in g]
 
 
 NAME_FIELD_DEFAULT = "　　年　　組　　番　名前＿＿＿＿＿＿＿＿＿＿＿＿"
@@ -351,8 +366,28 @@ def cover_flowables(doc, s):
         text = NAME_FIELD_DEFAULT if nf is True else str(nf)
         out.append(Spacer(1, s.size * 0.4))
         out.append(Paragraph(esc(text), s.name_field))
+    note = figure_note(doc)
+    if note:
+        out.append(Spacer(1, s.size * 0.4))
+        out.append(P(esc(note), s.body, FRAME_INNER_W))
     out.append(Spacer(1, s.size))
     return out
+
+
+def has_blocks(doc, kind):
+    return any(b.get("type") == kind for sec in doc.get("sections", []) for b in sec.get("blocks", []))
+
+
+def figure_note(doc):
+    """問題冊子の先頭（題名の下）に入れる「図は正確とは限らない」の注記．図のある問題冊子にだけ入れる．"""
+    v = doc.get("figure_note")
+    if v is False:
+        return None
+    if isinstance(v, str) and v.strip():
+        return v
+    if has_blocks(doc, "figure") and has_blocks(doc, "question"):
+        return FIGURE_NOTE_DEFAULT
+    return None
 
 
 SCORE_TABLE = -1  # fits() で「採点表が1ページに収まらない」ことを表す番号
@@ -852,6 +887,36 @@ def warn_spans(spans, size):
               "講師に片面印刷をすすめる（大問を分ける案は出してよいが，本文を減らす案は出さない）．", file=sys.stderr)
 
 
+def load_figures(doc, base_dir):
+    """図の定義を集め（figures_from の問題JSONの図も），図の条件（checks）を調べる．
+    条件に合わない図があればPDFを作らずに止める．（図の数，条件の数）を返す．"""
+    FIGURES.clear()
+    src = doc.get("figures_from")
+    if src:
+        path = src if os.path.isabs(src) else os.path.join(base_dir, src)
+        with open(path, encoding="utf-8") as f:
+            other = json.load(f)
+        for sec in other.get("sections", []):
+            for b in sec.get("blocks", []):
+                if b.get("type") == "figure" and b.get("id"):
+                    FIGURES[b["id"]] = b
+    blocks = [b for sec in doc["sections"] for b in sec.get("blocks", []) if b.get("type") == "figure"]
+    for b in blocks:
+        if b.get("id"):
+            FIGURES[b["id"]] = b
+    bad, n_checks = [], 0
+    for b in blocks:
+        try:
+            spec = figures.resolve(b, FIGURES)
+            n_checks += len(spec.get("checks", []))
+            bad += [f"図 {b.get('id', '(idなし)')}：{m}" for m in figures.run_checks(spec)]
+        except figures.FigureError as e:
+            bad.append(f"図 {b.get('id', '(idなし)')}：{e}")
+    if bad:
+        sys.exit("[error] 図が問題文の条件と合わない（座標を直すこと）：\n  " + "\n  ".join(bad))
+    return {"figures": len(blocks), "figure_checks": n_checks}
+
+
 def main():
     ap = argparse.ArgumentParser(description="教材JSONからPDFを作る")
     ap.add_argument("json_path")
@@ -871,6 +936,7 @@ def main():
     base_dir = os.path.dirname(os.path.abspath(a.json_path))
     global SHOW_LEVEL
     SHOW_LEVEL = bool(doc.get("show_level"))
+    fig_report = load_figures(doc, base_dir)
     layout = a.layout or doc.get("layout", "a4")
     configure_layout(layout)
     font, font_path = register_font(a.font)
@@ -892,6 +958,8 @@ def main():
                "sections_over_one_page": spans, **print_advice(spans)}
         if doc.get("score_table"):
             rep["score_table"] = score_report(doc, size, font)
+        if fig_report["figures"]:
+            rep.update(fig_report)
         print(json.dumps(rep, ensure_ascii=False))
         warn_spans(spans, size)
         return
@@ -908,6 +976,8 @@ def main():
         report = {"output": a.out_pdf, "layout": layout, "font": font_path, "font_size_pt": size,
                   "sections": len(doc["sections"]), "pdf_pages": sheets, **info,
                   "duplex_ok": True, "print": how}
+        if fig_report["figures"]:
+            report.update(fig_report)
         print(json.dumps(report, ensure_ascii=False))
         if spans:
             print(f"[info] 大問 {spans} は{a.size or a.min_size}ptでもB5の1面に収まらないため，"
@@ -925,6 +995,8 @@ def main():
                   "sections": len(doc["sections"]), "logical_pages": n_pages,
                   "blank_pages": n_pages - len(doc["sections"]), "pdf_pages": sheets,
                   "sections_over_one_page": [], "duplex_ok": True, "print": how}
+        if fig_report["figures"]:
+            report.update(fig_report)
         print(json.dumps(report, ensure_ascii=False))
         return
 
@@ -935,6 +1007,8 @@ def main():
               "sections_over_one_page": spans, **print_advice(spans)}
     if doc.get("score_table"):
         report["score_table"] = score_report(doc, size, font)
+    if fig_report["figures"]:
+        report.update(fig_report)
     print(json.dumps(report, ensure_ascii=False))
     warn_spans(spans, a.size or a.min_size)
 

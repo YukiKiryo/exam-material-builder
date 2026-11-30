@@ -1,0 +1,180 @@
+{
+  "title": "図の見本　第1回　解答・解説",
+  "footer": "サンプル教材",
+  "figures_from": "sample_figures.json",
+  "score_table": true,
+  "total_points": 40,
+  "sections": [
+    {
+      "heading": "大問1　平面図形",
+      "blocks": [
+        {
+          "type": "answer",
+          "number": "(1)",
+          "correct": "10cm",
+          "points": 4,
+          "text": "三平方の定理より\nBC² ＝ 6² ＋ 8² ＝ 100\nBC ＞ 0 より BC ＝ 10（cm）"
+        },
+        {
+          "type": "answer",
+          "number": "(2)",
+          "correct": "4.8cm",
+          "points": 4,
+          "text": "△ABCの面積を2通りに表す．\n1/2 × 6 × 8 ＝ 1/2 × 10 × AH\nAH ＝ 48/10 ＝ 4.8（cm）"
+        },
+        {
+          "type": "figure",
+          "extends": "fig_tri",
+          "id": "fig_tri_ans",
+          "add_points": {
+            "H": [
+              3.84,
+              2.88
+            ]
+          },
+          "add": [
+            {
+              "segment": [
+                "A",
+                "H"
+              ],
+              "style": "dashed"
+            },
+            {
+              "right_angle": [
+                "A",
+                "H",
+                "C"
+              ]
+            }
+          ],
+          "add_checks": [
+            {
+              "length": [
+                "A",
+                "H"
+              ],
+              "equals": 4.8
+            },
+            {
+              "collinear": [
+                "B",
+                "H",
+                "C"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "大問2　関数のグラフ",
+      "blocks": [
+        {
+          "type": "answer",
+          "number": "(1)",
+          "correct": "(1, －4)",
+          "points": 4,
+          "text": "y ＝ (x － 1)² － 4 と変形できるので，頂点は (1, －4)．"
+        },
+        {
+          "type": "answer",
+          "number": "(2)",
+          "correct": "－1, 3",
+          "points": 4,
+          "text": "x² － 2x － 3 ＝ 0\n(x ＋ 1)(x － 3) ＝ 0\nx ＝ －1, 3"
+        },
+        {
+          "type": "figure",
+          "extends": "fig_parab",
+          "id": "fig_parab_ans",
+          "add_functions": [
+            {
+              "expr": "x+1",
+              "style": "dashed",
+              "label": "y＝x＋1",
+              "label_x": 4.6
+            }
+          ],
+          "add_points": {
+            "R": [
+              4,
+              5
+            ]
+          },
+          "label_pos": {
+            "P": "nw",
+            "Q": "ne",
+            "V": "s",
+            "R": "e"
+          },
+          "add_checks": [
+            {
+              "on_function": {
+                "expr": "x+1",
+                "points": [
+                  "R",
+                  "P"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "参考：直線 y＝x＋1 とは，点P(－1, 0) と点R(4, 5) で交わる．"
+        }
+      ]
+    },
+    {
+      "heading": "大問3　数直線",
+      "blocks": [
+        {
+          "type": "answer",
+          "number": "(1)",
+          "correct": "－1 ＜ x ≦ 3",
+          "points": 4,
+          "text": "－1 は白丸なので含まない（＜），3 は黒丸なので含む（≦）．"
+        }
+      ]
+    },
+    {
+      "heading": "大問4　データの分析",
+      "blocks": [
+        {
+          "type": "answer",
+          "number": "(1)",
+          "correct": "20点以上30点未満",
+          "points": 4,
+          "text": "度数8の階級がもっとも大きい．"
+        },
+        {
+          "type": "answer",
+          "number": "(2)",
+          "correct": "7点",
+          "points": 4,
+          "text": "第1四分位数は 2, 4, 5, 7 の中央値で 4.5\n第3四分位数は 9, 11, 12, 15 の中央値で 11.5\n四分位範囲は 11.5 － 4.5 ＝ 7（点）"
+        }
+      ]
+    },
+    {
+      "heading": "大問5　空間図形",
+      "blocks": [
+        {
+          "type": "answer",
+          "number": "(1)",
+          "correct": "√29 cm",
+          "points": 6,
+          "text": "AG² ＝ AB² ＋ AD² ＋ AE²\n＝ 16 ＋ 9 ＋ 4 ＝ 29\nAG ＝ √29（cm）"
+        },
+        {
+          "type": "answer",
+          "number": "(2)",
+          "correct": "5cm",
+          "points": 6,
+          "text": "母線の長さを ℓ とすると\nℓ² ＝ 3² ＋ 4² ＝ 25\nℓ ＝ 5（cm）"
+        }
+      ]
+    }
+  ]
+}

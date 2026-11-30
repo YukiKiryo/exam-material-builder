@@ -1,0 +1,345 @@
+{
+  "title": "図の見本　第1回",
+  "subtitle": "数学（試験時間 30分）",
+  "footer": "サンプル教材",
+  "sections": [
+    {
+      "heading": "大問1　平面図形",
+      "instruction": "次の問いに答えなさい．",
+      "blocks": [
+        {
+          "type": "question",
+          "number": "(1)",
+          "text": "下の図の△ABCで，∠BAC＝90°，AB＝6cm，AC＝8cm である．辺BCの長さを求めなさい．",
+          "answer_lines": 2
+        },
+        {
+          "type": "figure",
+          "id": "fig_tri",
+          "kind": "plane",
+          "width_mm": 55,
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              6,
+              0
+            ],
+            "C": [
+              0,
+              8
+            ]
+          },
+          "draw": [
+            {
+              "polygon": [
+                "A",
+                "B",
+                "C"
+              ]
+            },
+            {
+              "right_angle": [
+                "B",
+                "A",
+                "C"
+              ]
+            },
+            {
+              "segment_label": [
+                "A",
+                "B"
+              ],
+              "text": "6cm"
+            },
+            {
+              "segment_label": [
+                "A",
+                "C"
+              ],
+              "text": "8cm"
+            }
+          ],
+          "checks": [
+            {
+              "length": [
+                "A",
+                "B"
+              ],
+              "equals": 6
+            },
+            {
+              "length": [
+                "A",
+                "C"
+              ],
+              "equals": 8
+            },
+            {
+              "angle": [
+                "B",
+                "A",
+                "C"
+              ],
+              "equals": 90
+            }
+          ]
+        },
+        {
+          "type": "question",
+          "number": "(2)",
+          "text": "点Aから辺BCに垂線AHをひく．AHの長さを求めなさい．",
+          "answer_lines": 2
+        }
+      ]
+    },
+    {
+      "heading": "大問2　関数のグラフ",
+      "instruction": "2次関数 y＝x²－2x－3 のグラフについて，次の問いに答えなさい．",
+      "blocks": [
+        {
+          "type": "figure",
+          "id": "fig_parab",
+          "kind": "graph",
+          "width_mm": 70,
+          "xrange": [
+            -3,
+            5
+          ],
+          "yrange": [
+            -5,
+            6
+          ],
+          "grid": true,
+          "functions": [
+            {
+              "expr": "x**2-2*x-3",
+              "label": "y＝x²－2x－3"
+            }
+          ],
+          "points": {
+            "P": [
+              -1,
+              0
+            ],
+            "Q": [
+              3,
+              0
+            ],
+            "V": [
+              1,
+              -4
+            ]
+          },
+          "label_pos": {
+            "P": "nw",
+            "Q": "ne",
+            "V": "s"
+          },
+          "checks": [
+            {
+              "on_function": {
+                "expr": "x**2-2*x-3",
+                "points": [
+                  "P",
+                  "Q",
+                  "V"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "question",
+          "number": "(1)",
+          "text": "頂点Vの座標を求めなさい．",
+          "answer_lines": 1
+        },
+        {
+          "type": "question",
+          "number": "(2)",
+          "text": "グラフとx軸の交点P，Qのx座標を求めなさい．",
+          "answer_lines": 1
+        }
+      ]
+    },
+    {
+      "heading": "大問3　数直線",
+      "instruction": "次の数直線が表す x の範囲について答えなさい．",
+      "blocks": [
+        {
+          "type": "figure",
+          "id": "fig_line",
+          "kind": "numberline",
+          "width_mm": 110,
+          "range": [
+            -3,
+            5
+          ],
+          "tick": 1,
+          "intervals": [
+            {
+              "from": -1,
+              "to": 3,
+              "from_open": true,
+              "to_open": false
+            }
+          ]
+        },
+        {
+          "type": "question",
+          "number": "(1)",
+          "text": "上の数直線が表す範囲を，不等号を使って表しなさい．",
+          "answer_lines": 1
+        }
+      ]
+    },
+    {
+      "heading": "大問4　データの分析",
+      "instruction": "あるクラスの小テストの得点を調べた．",
+      "blocks": [
+        {
+          "type": "figure",
+          "id": "fig_hist",
+          "kind": "stats",
+          "chart": "histogram",
+          "width_mm": 90,
+          "height_mm": 55,
+          "bins": [
+            0,
+            10,
+            20,
+            30,
+            40,
+            50
+          ],
+          "counts": [
+            2,
+            5,
+            8,
+            4,
+            1
+          ],
+          "xlabel": "得点（点）",
+          "ylabel": "（人）"
+        },
+        {
+          "type": "question",
+          "number": "(1)",
+          "text": "度数が最も大きい階級を答えなさい．",
+          "answer_lines": 1
+        },
+        {
+          "type": "question",
+          "number": "(2)",
+          "text": "下の箱ひげ図は，別の9人の得点を表している．四分位範囲を求めなさい．",
+          "answer_lines": 1
+        },
+        {
+          "type": "figure",
+          "id": "fig_box",
+          "kind": "stats",
+          "chart": "box",
+          "width_mm": 90,
+          "height_mm": 30,
+          "boxes": [
+            {
+              "data": [
+                2,
+                4,
+                5,
+                7,
+                8,
+                9,
+                11,
+                12,
+                15
+              ]
+            }
+          ],
+          "xmin": 0,
+          "xmax": 16
+        }
+      ]
+    },
+    {
+      "heading": "大問5　空間図形",
+      "instruction": "次の問いに答えなさい．",
+      "blocks": [
+        {
+          "type": "question",
+          "number": "(1)",
+          "text": "下の図の直方体ABCD-EFGHで，AB＝4cm，AD＝3cm，AE＝2cm である．線分AGの長さを求めなさい．",
+          "answer_lines": 2
+        },
+        {
+          "type": "figure",
+          "id": "fig_cuboid",
+          "kind": "solid",
+          "shape": "cuboid",
+          "size": [
+            4,
+            3,
+            2
+          ],
+          "width_mm": 60,
+          "draw": [
+            {
+              "segment": [
+                "A",
+                "G"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "length": [
+                "A",
+                "B"
+              ],
+              "equals": 4
+            },
+            {
+              "length": [
+                "A",
+                "D"
+              ],
+              "equals": 3
+            },
+            {
+              "length": [
+                "A",
+                "E"
+              ],
+              "equals": 2
+            },
+            {
+              "length": [
+                "A",
+                "G"
+              ],
+              "equals": 5.385164807
+            }
+          ]
+        },
+        {
+          "type": "question",
+          "number": "(2)",
+          "text": "下の図の円錐は，底面の半径が3cm，高さが4cmである．母線の長さを求めなさい．",
+          "answer_lines": 2
+        },
+        {
+          "type": "figure",
+          "id": "fig_cone",
+          "kind": "solid",
+          "shape": "cone",
+          "radius": 3,
+          "height": 4,
+          "width_mm": 40
+        }
+      ]
+    }
+  ]
+}
