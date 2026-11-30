@@ -12,6 +12,7 @@
   * 本文の文字の大きさが全ページで共通か
   * 行頭に句読点・閉じ括弧が来ていないか（禁則）
   * 文字化け（U+FFFD）がないか
+  * 横長のページ（B4冊子）は左右の2面に分けて，それぞれ同じことを調べる
   * --render-dir を指定すると，各ページのPNGと一覧画像（contact_sheet.png）を書き出す
 
 終了コード: すべて合格なら0，不合格があれば1．
@@ -80,24 +81,34 @@ def main():
         all_text = ""
         page_main_sizes = []
         for i, page in enumerate(pdf.pages, 1):
-            text = page.extract_text() or ""
-            all_text += text + "\n"
-            if not text.strip():
-                problems.append(f"p{i}: 文字が抽出できない（空ページかフォント不具合）")
-            if "�" in text:
-                problems.append(f"p{i}: 文字化け（U+FFFD）がある")
-            edge = [c for c in page.chars if c["x0"] < a.edge_pt or c["x1"] > page.width - a.edge_pt
-                    or c["top"] < a.edge_pt or c["bottom"] > page.height - a.edge_pt]
-            if edge:
-                problems.append(f"p{i}: 端から{a.edge_pt}pt以内に文字が{len(edge)}個ある（はみ出しの疑い）："
-                                + "".join(c["text"] for c in edge[:20]))
-            sizes = collections.Counter(round(c["size"], 1) for c in page.chars if c["text"].strip())
-            if sizes:
-                page_main_sizes.append(sizes.most_common(1)[0][0])
-            for line in page.extract_text_lines():
-                t = line["text"].lstrip()
-                if t and t[0] in CANNOT_START:
-                    problems.append(f"p{i}: 行頭に「{t[0]}」がある：{t[:30]}")
+            # 横長のページ（B4横に2面）は左右に分けて調べる
+            if page.width > page.height:
+                half = page.width / 2
+                regions = [("左", page.crop((0, 0, half, page.height)), 0, half),
+                           ("右", page.crop((half, 0, page.width, page.height)), half, page.width)]
+            else:
+                regions = [("", page, 0, page.width)]
+            page_sizes = collections.Counter()
+            for side, reg, x0, x1 in regions:
+                where = f"p{i}{side}"
+                text = reg.extract_text() or ""
+                all_text += text + "\n"
+                if not text.strip() and not side:
+                    problems.append(f"{where}: 文字が抽出できない（空ページかフォント不具合）")
+                if "\ufffd" in text:
+                    problems.append(f"{where}: 文字化け（U+FFFD）がある")
+                edge = [c for c in reg.chars if c["x0"] < x0 + a.edge_pt or c["x1"] > x1 - a.edge_pt
+                        or c["top"] < a.edge_pt or c["bottom"] > page.height - a.edge_pt]
+                if edge:
+                    problems.append(f"{where}: 端から{a.edge_pt}pt以内に文字が{len(edge)}個ある（はみ出しの疑い）："
+                                    + "".join(c["text"] for c in edge[:20]))
+                page_sizes.update(round(c["size"], 1) for c in reg.chars if c["text"].strip())
+                for line in reg.extract_text_lines():
+                    t = line["text"].lstrip()
+                    if t and t[0] in CANNOT_START:
+                        problems.append(f"{where}: 行頭に「{t[0]}」がある：{t[:30]}")
+            if page_sizes:
+                page_main_sizes.append(page_sizes.most_common(1)[0][0])
     if a.expect_pages is not None and n != a.expect_pages:
         problems.append(f"ページ数が{n}（期待値{a.expect_pages}）")
     for s in a.expect_text:

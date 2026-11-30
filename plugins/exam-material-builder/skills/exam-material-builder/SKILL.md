@@ -3,7 +3,7 @@ name: exam-material-builder
 description: 塾・学校の講師が，生徒の志望校や検定の過去問・公式サンプルを調べ，その形式と難易度に合わせたオリジナルの対策問題集（問題冊子と解答・解説を別々のPDF）を作るときに使う．全科目対応．Use when a teacher asks to create original practice problems or mock exams modeled on past entrance-exam or certification questions, delivered as problem and answer PDFs.
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   language: ja
 ---
 
@@ -32,7 +32,14 @@ metadata:
 
 `references/hearing-checklist.md` の項目を講師に確認する．すでに依頼文に書いてある項目は聞き直さない．一度に聞くのは多くても5問程度にまとめ，選択肢を示すと答えやすい．
 
-最低限そろえること：試験名と方式，科目と大問（どこを対策するか），生徒の苦手，セット数，難易度（本番と同じ／やや易しい／やや難しい），冊子の分け方，解説の言語，参考にできる既存の教材や過去問があるか．
+最低限そろえること：試験名と方式，科目と大問（どこを対策するか），生徒の苦手，セット数，難易度（本番と同じ／やや易しい／やや難しい），冊子の分け方，**問題冊子の判型**，解説の言語，参考にできる既存の教材や過去問があるか．
+
+**問題冊子の判型は必ず講師に聞く**（推測で決めない）．選択肢は次の2つ．
+
+- **A4に1ページずつ**：A4縦の用紙1枚（1ページ）に大問を1つ．
+- **B4に2ページずつ（中とじ冊子）**：B4横の用紙にB5縦のページを左右2面並べる．両面印刷して二つ折りにすると冊子になる順（面付け）で出力する．本番の問題冊子に近い形．
+
+**解答・解説の冊子は，問題冊子の判型にかかわらず常にA4に1ページずつ**にする．
 
 ### 2. 資料調査
 
@@ -66,18 +73,23 @@ metadata:
 
 ### 6. PDF組版
 
-問題と解答をそれぞれJSONにまとめ，`scripts/build_pdf.py` でPDFにする．JSONの書式は `references/json-format.md`，見本は `assets/sample_problem.json` と `assets/sample_answer.json`．
+問題と解答をそれぞれJSONにまとめ，`scripts/build_pdf.py` でPDFにする．JSONの書式は `references/json-format.md`，見本は `assets/sample_problem.json` と `assets/sample_answer.json`．判型は `--layout` で指定する（ヒアリングで決めたもの）．
 
 ```bash
-python scripts/build_pdf.py 問題.json 問題.pdf
-python scripts/build_pdf.py 解答.json 解答.pdf
+# 問題冊子：A4に1ページずつ
+python scripts/build_pdf.py 問題.json 問題.pdf --layout a4
+# 問題冊子：B4に2ページずつ（中とじ冊子）
+python scripts/build_pdf.py 問題.json 問題.pdf --layout b4-booklet
+# 解答・解説：常にA4
+python scripts/build_pdf.py 解答.json 解答.pdf --layout a4
 ```
 
 レイアウトのルール（スクリプトが自動で行う）：
 
-- A4縦．**大問1つを1ページ**に収め，大問ごとに改ページする．
+- **大問1つを1ページ**（A4なら1枚，B4冊子ならB5の1面）に収め，大問ごとに改ページする．
+- B4冊子は，ページ数が4の倍数になるよう最後に白紙を足し，中とじの順（例：8ページなら 8・1／2・7／6・3／4・5）に並べる．PDFの1ページがB4の片面にあたる．
 - 文字の大きさは**全ページ共通**．すべての大問が1ページに収まる最大の大きさ（初期値 9〜16pt）を自動で選ぶ．
-- 1ページに収まらない大問があると警告が出る．その場合は大問を分ける，本文量を見直す，のどちらにするか講師に相談する．
+- 1ページに収まらない大問があると，A4では警告が出る．B4冊子では面付けが崩れるためエラーで止まる．どちらの場合も，大問を分ける，本文量を見直す，のどちらにするか講師に相談する．
 - 英文は欧文書体で単語単位に改行し，日本語は禁則処理（行頭に「，．」」などを置かない）をして組む．
 
 コード実行が使えない環境では，PDFは作れない．その場合は問題と解答をMarkdownで出力し，講師にWordやGoogleドキュメントに貼ってPDFで保存してもらうよう伝える．
@@ -86,12 +98,13 @@ python scripts/build_pdf.py 解答.json 解答.pdf
 
 ```bash
 python scripts/check_pair.py 問題.json 解答.json
-python scripts/validate_pdf.py 問題.pdf --expect-pages <大問数> --render-dir check_problem
+python scripts/validate_pdf.py 問題.pdf --expect-pages <ページ数> --render-dir check_problem
 python scripts/validate_pdf.py 解答.pdf --render-dir check_answer
 ```
 
 - `check_pair.py`：大問数，設問番号の対応，正答と解説の有無，選択肢の重複，正答の記号が選択肢にあるか．
-- `validate_pdf.py`：ページ数，文字のはみ出し，文字の大きさの統一，行頭禁則，文字化け．`--render-dir` でページ画像と一覧画像（contact_sheet.png）を作るので，**画像を実際に見て**レイアウトを確認する．
+- `--expect-pages` は，A4なら大問数，B4冊子なら「大問数を4の倍数に切り上げた数 ÷ 2」（PDFのページ数＝B4の面数）．
+- `validate_pdf.py`：ページ数，文字のはみ出し，文字の大きさの統一，行頭禁則，文字化け．B4冊子は左右の面を分けて調べる．`--render-dir` でページ画像と一覧画像（contact_sheet.png）を作るので，**画像を実際に見て**レイアウトを確認する．
 - 内容の確認は `references/review-checklist.md` に沿って行う（誤字脱字，正答の一意性，訳の正確さ，解説不足，難易度）．
 - 不合格の項目があれば，JSONを直して6からやり直す．すべて合格するまで納品しない．
 
@@ -100,6 +113,7 @@ python scripts/validate_pdf.py 解答.pdf --render-dir check_answer
 - ファイル名は `<試験名>_<科目や大問>_第<回>回_問題.pdf` と `..._解答解説.pdf` の形にする（生徒の氏名を入れるかは講師に確認）．
 - 講師への報告には次を含める：作ったファイルの一覧，各セットのテーマ，参考にした資料のURL，検証結果，残っている不確かな点（あれば）．
 - JSONも一緒に渡しておくと，講師があとから修正・再生成できる．
+- B4冊子のときは，印刷のしかたも伝える：**B4横・両面印刷（短辺とじ）**で印刷し，出てきた順に重ねて真ん中で二つ折りにする（必要ならホチキスで中とじ）．
 
 ## 環境ごとの注意
 

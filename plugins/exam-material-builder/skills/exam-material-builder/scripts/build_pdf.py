@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
-"""教材JSONからA4のPDFを組版する．
+"""教材JSONからPDFを組版する（A4に1ページずつ，またはB4横の中とじ冊子）．
 
 使い方:
-    python build_pdf.py 教材.json 出力.pdf [--font フォント.ttf] [--min-size 9] [--max-size 14]
+    python build_pdf.py 教材.json 出力.pdf [--layout a4|b4-booklet] [--font フォント.ttf]
+                        [--min-size 9] [--max-size 16]
+
+判型（--layout．JSONの "layout" でも指定できる．コマンドの指定が優先）:
+  * a4（既定）  ：A4縦に1ページずつ．
+  * b4-booklet ：B4横（JIS，364×257mm）の用紙にB5縦（182×257mm）のページを左右2面ずつ並べ，
+                 中とじ冊子の順（面付け）に並べる．両面印刷（短辺とじ）して重ね，二つ折りにすると
+                 1ページ目から順に読める冊子になる．ページ数が4の倍数でないときは最後に白紙を足す．
 
 レイアウトの約束:
-  * 大問（sections の1要素）ごとに改ページし，1つの大問を1ページに収める．
+  * 大問（sections の1要素）ごとに改ページし，1つの大問を1ページ（B4冊子では1面）に収める．
   * 文字の大きさは全ページ共通．すべての大問が1ページに収まる最大の大きさを自動で選ぶ．
-  * 最小の大きさでも1ページに収まらない大問は，複数ページにまたがらせて警告を出す．
+  * a4では，最小の大きさでも1ページに収まらない大問は複数ページにまたがらせて警告を出す．
+  * b4-bookletでは面付けが崩れるため，収まらない大問があるとPDFを作らずにエラーで止まる．
 
 JSONの書式は references/json-format.md を参照．
 必要なライブラリ: reportlab（ChatGPT・Claude・Geminiのコード実行環境には標準で入っている）．
@@ -21,14 +29,14 @@ import sys
 
 from reportlab.lib import colors, textsplit
 from reportlab.lib.enums import TA_CENTER
-from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import (Image, PageBreak, Paragraph, SimpleDocTemplate,
-                                Spacer, Table, TableStyle)
+from reportlab.platypus import (BaseDocTemplate, Frame, FrameBreak, Image, PageBreak,
+                                PageTemplate, Paragraph, SimpleDocTemplate, Spacer, Table,
+                                TableStyle)
 from reportlab.platypus import paragraph as rl_paragraph
 
 # ---- 禁則処理：行頭に来てはいけない文字を追加（全角の，．？！なども含める） ----
@@ -37,15 +45,35 @@ textsplit.ALL_CANNOT_START = textsplit.ALL_CANNOT_START + "".join(
     c for c in _EXTRA_CANNOT_START if c not in textsplit.ALL_CANNOT_START)
 rl_paragraph.ALL_CANNOT_START = textsplit.ALL_CANNOT_START
 
-PAGE_W, PAGE_H = A4
-MARGIN_X = 18 * mm
-MARGIN_TOP = 16 * mm
-MARGIN_BOTTOM = 16 * mm
-FOOTER_SPACE = 6 * mm
-FRAME_W = PAGE_W - 2 * MARGIN_X
-# SimpleDocTemplate のフレームは上下左右に6ptの内余白を持つ
-FRAME_H = PAGE_H - MARGIN_TOP - MARGIN_BOTTOM - FOOTER_SPACE - 12
-FRAME_INNER_W = FRAME_W - 12
+# 判型ごとの「1ページ（1面）」の大きさと余白．configure_layout() で切り替える
+LAYOUTS = {
+    "a4": dict(page=(210 * mm, 297 * mm), margin_x=18 * mm, margin_top=16 * mm,
+               margin_bottom=16 * mm, footer=6 * mm),
+    # B4横に並べるB5縦の1面（JIS B5：182×257mm）
+    "b4-booklet": dict(page=(182 * mm, 257 * mm), margin_x=14 * mm, margin_top=13 * mm,
+                       margin_bottom=13 * mm, footer=5 * mm),
+}
+SHEET_B4_LANDSCAPE = (364 * mm, 257 * mm)  # JIS B4 横
+
+
+def configure_layout(name):
+    """1ページ（1面）の大きさと余白を設定する．"""
+    global LAYOUT, PAGE_W, PAGE_H, MARGIN_X, MARGIN_TOP, MARGIN_BOTTOM, FOOTER_SPACE
+    global FRAME_W, FRAME_H, FRAME_INNER_W
+    if name not in LAYOUTS:
+        sys.exit(f"[error] 未対応の判型：{name}（a4 または b4-booklet）")
+    L = LAYOUTS[name]
+    LAYOUT = name
+    PAGE_W, PAGE_H = L["page"]
+    MARGIN_X, MARGIN_TOP, MARGIN_BOTTOM, FOOTER_SPACE = (
+        L["margin_x"], L["margin_top"], L["margin_bottom"], L["footer"])
+    FRAME_W = PAGE_W - 2 * MARGIN_X
+    # フレームは上下左右に6ptの内余白を持つ
+    FRAME_H = PAGE_H - MARGIN_TOP - MARGIN_BOTTOM - FOOTER_SPACE - 12
+    FRAME_INNER_W = FRAME_W - 12
+
+
+configure_layout("a4")
 
 FONT_CANDIDATES = [
     # TrueType形式（.ttf）の日本語フォント．CFF形式の .otf はReportLabで使えない
@@ -329,17 +357,78 @@ def build(doc, out_path, font, base_dir, size):
             canvas.drawRightString(PAGE_W - MARGIN_X, MARGIN_BOTTOM - 2 * mm, footer)
         canvas.restoreState()
 
-    pdf = SimpleDocTemplate(out_path, pagesize=A4, leftMargin=MARGIN_X, rightMargin=MARGIN_X,
+    pdf = SimpleDocTemplate(out_path, pagesize=(PAGE_W, PAGE_H), leftMargin=MARGIN_X, rightMargin=MARGIN_X,
                             topMargin=MARGIN_TOP, bottomMargin=MARGIN_BOTTOM + FOOTER_SPACE,
                             title=doc.get("title", ""), author=doc.get("author", ""))
     pdf.build(story, onFirstPage=on_page, onLaterPages=on_page)
     return pdf.page
 
 
+def booklet_order(n_pages):
+    """中とじ冊子の面付け順（B4の各面の 左，右 の順に並べた論理ページ番号）を返す．"""
+    order = []
+    for i in range(n_pages // 4):
+        order += [n_pages - 2 * i, 1 + 2 * i,          # おもて面：左，右
+                  2 + 2 * i, n_pages - 1 - 2 * i]      # うら面：左，右
+    return order
+
+
+def build_booklet(doc, out_path, font, base_dir, size):
+    """B4横にB5を2面ずつ，中とじ冊子の順に並べて組む．物理ページ数を返す．"""
+    s = Styles(font, size)
+    secs = doc["sections"]
+    n_pages = ((len(secs) + 3) // 4) * 4
+    order = booklet_order(n_pages)
+    sheet_w, sheet_h = SHEET_B4_LANDSCAPE
+
+    def logical_page(k):
+        if k > len(secs):
+            return [Spacer(1, 1)]  # 白紙
+        fl = []
+        if k == 1 and doc.get("title_on_first_page", True):
+            fl += cover_flowables(doc, s)
+        fl += section_flowables(secs[k - 1], s, font, base_dir)
+        return fl
+
+    story = []
+    for idx, k in enumerate(order):
+        if idx > 0:
+            story.append(FrameBreak())
+        story.extend(logical_page(k))
+
+    frames = [Frame(off + MARGIN_X, MARGIN_BOTTOM + FOOTER_SPACE, FRAME_W,
+                    PAGE_H - MARGIN_TOP - MARGIN_BOTTOM - FOOTER_SPACE, id=fid)
+              for off, fid in ((0, "left"), (PAGE_W, "right"))]
+    footer = doc.get("footer", "")
+
+    def on_page(canvas, d):
+        canvas.saveState()
+        canvas.setFont(font, 8)
+        left_no, right_no = order[2 * (d.page - 1)], order[2 * (d.page - 1) + 1]
+        for off, no in ((0, left_no), (PAGE_W, right_no)):
+            if no <= len(secs):
+                canvas.drawCentredString(off + PAGE_W / 2, MARGIN_BOTTOM - 2 * mm, f"- {no} -")
+                if footer:
+                    canvas.drawRightString(off + PAGE_W - MARGIN_X, MARGIN_BOTTOM - 2 * mm, footer)
+        # 折り位置の目印（上下の短い線）
+        canvas.setLineWidth(0.3)
+        canvas.setStrokeColor(colors.grey)
+        canvas.line(sheet_w / 2, sheet_h, sheet_w / 2, sheet_h - 4 * mm)
+        canvas.line(sheet_w / 2, 0, sheet_w / 2, 4 * mm)
+        canvas.restoreState()
+
+    pdf = BaseDocTemplate(out_path, pagesize=SHEET_B4_LANDSCAPE,
+                          title=doc.get("title", ""), author=doc.get("author", ""))
+    pdf.addPageTemplates([PageTemplate(id="b4", frames=frames, onPage=on_page)])
+    pdf.build(story)
+    return pdf.page, n_pages
+
+
 def main():
     ap = argparse.ArgumentParser(description="教材JSONからPDFを作る")
     ap.add_argument("json_path")
     ap.add_argument("out_pdf")
+    ap.add_argument("--layout", choices=sorted(LAYOUTS), help="判型．省略時はJSONの layout，なければ a4")
     ap.add_argument("--font", help="日本語TrueTypeフォント（.ttf/.ttc）のパス")
     ap.add_argument("--min-size", type=float, default=9.0)
     ap.add_argument("--max-size", type=float, default=16.0)
@@ -351,11 +440,25 @@ def main():
     if not doc.get("sections"):
         sys.exit("[error] sections が空．大問を1つ以上入れること．")
     base_dir = os.path.dirname(os.path.abspath(a.json_path))
+    layout = a.layout or doc.get("layout", "a4")
+    configure_layout(layout)
     font, font_path = register_font(a.font)
     size, over = choose_size(doc, font, base_dir, a.min_size, a.max_size, a.size)
-    pages = build(doc, a.out_pdf, font, base_dir, size)
 
-    report = {"output": a.out_pdf, "font": font_path, "font_size_pt": size,
+    if layout == "b4-booklet":
+        if over:
+            sys.exit(f"[error] 大問 {[i + 1 for i in over]} が{size}ptでもB5の1面に収まらない．"
+                     "B4冊子では面付けが崩れるためPDFを作らない．大問を分けるか本文量を減らすこと．")
+        sheets, n_pages = build_booklet(doc, a.out_pdf, font, base_dir, size)
+        report = {"output": a.out_pdf, "layout": layout, "font": font_path, "font_size_pt": size,
+                  "sections": len(doc["sections"]), "booklet_pages": n_pages,
+                  "blank_pages": n_pages - len(doc["sections"]), "pdf_pages": sheets,
+                  "print": "B4横・両面印刷（短辺とじ）．印刷した紙を順に重ねて二つ折りにする"}
+        print(json.dumps(report, ensure_ascii=False))
+        return
+
+    pages = build(doc, a.out_pdf, font, base_dir, size)
+    report = {"output": a.out_pdf, "layout": layout, "font": font_path, "font_size_pt": size,
               "sections": len(doc["sections"]), "pages": pages,
               "sections_over_one_page": [i + 1 for i in over]}
     print(json.dumps(report, ensure_ascii=False))

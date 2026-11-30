@@ -10,6 +10,7 @@
   "subtitle": "英語　大問3（試験時間 15分）",
   "footer": "〇〇塾",
   "title_on_first_page": true,
+  "layout": "a4",
   "sections": [ 大問, 大問, ... ]
 }
 ```
@@ -20,7 +21,8 @@
 | subtitle | | 題名の下の小見出し |
 | footer | | 各ページ右下の文字（塾名など） |
 | title_on_first_page | | false で題名を出さない（既定 true） |
-| sections | ○ | 大問の配列．**1要素＝1ページ** |
+| layout | | 判型．`a4`（A4に1ページずつ，既定）または `b4-booklet`（B4横にB5を2面，中とじ冊子）．`--layout` を指定するとそちらが優先 |
+| sections | ○ | 大問の配列．**1要素＝1ページ**（B4冊子ではB5の1面） |
 
 ## 大問（sections の要素）
 
