@@ -760,15 +760,13 @@ def render_stats(spec, font, size, max_w, max_h):
         items.append(Line(X0, Y0, X0 + pw, Y0, strokeColor=BLACK, strokeWidth=0.8))
         items.append(Line(X0, Y0, X0, Y0 + ph, strokeColor=BLACK, strokeWidth=0.8))
         v = step
-        every = max(1, math.ceil(size * 1.3 / (step * sy)))
-        k = 1
+        lab = float(spec.get("y_label_every", 0)) or _label_step(step, sy, size * 1.3)
         while v <= ymax + 1e-9:
             y = Y0 + v * sy
             items.append(Line(X0, y, X0 + pw, y, strokeColor=LIGHT, strokeWidth=0.4))
-            if k % every == 0:
+            if _on_step(v, lab):
                 T(X0 - size * 0.3, y, _fmt(v), "end")
             v += step
-            k += 1
         T(X0 - size * 0.3, Y0, "0", "end")
         if chart == "bar":
             n = len(vals)
@@ -811,16 +809,19 @@ def render_stats(spec, font, size, max_w, max_h):
         sx = pw / (hi - lo)
         X0, Y0 = left, bottom
         items.append(Line(X0, Y0, X0 + pw, Y0, strokeColor=BLACK, strokeWidth=0.8))
+        # 目盛りは step ごと（x_tick）．数字は重ならない間隔で，切りのよい値（step の 1，2，5，10…倍）にだけ付ける
+        lab = float(spec.get("x_label_every", 0)) or _label_step(step, sx, size * 2.2)
         v = lo
-        every = max(1, math.ceil(size * 2.2 / (step * sx)))
-        k = 0
         while v <= hi + 1e-9:
             x = X0 + (v - lo) * sx
-            items.append(Line(x, Y0 - 2.5, x, Y0 + 2.5, strokeColor=BLACK, strokeWidth=0.6))
-            if k % every == 0:
+            if spec.get("grid"):
+                items.append(Line(x, Y0, x, Y0 + ph, strokeColor=LIGHT, strokeWidth=0.4))
+            on_label = abs(v / lab - round(v / lab)) < 1e-6
+            tl = 3.5 if on_label else 2.0
+            items.append(Line(x, Y0 - tl, x, Y0 + tl, strokeColor=BLACK, strokeWidth=0.6))
+            if on_label:
                 T(x, Y0 - size * 0.9, _fmt(v))
             v += step
-            k += 1
         if chart == "box":
             n = len(summ)
             slot = ph / n
@@ -845,15 +846,15 @@ def render_stats(spec, font, size, max_w, max_h):
             sy = ph / (yhi - ylo)
             items.append(Line(X0, Y0, X0, Y0 + ph, strokeColor=BLACK, strokeWidth=0.8))
             v = ylo
-            every = max(1, math.ceil(size * 1.3 / (ystep * sy)))
-            k = 0
+            lab = float(spec.get("y_label_every", 0)) or _label_step(ystep, sy, size * 1.3)
             while v <= yhi + 1e-9:
                 y = Y0 + (v - ylo) * sy
+                if spec.get("grid"):
+                    items.append(Line(X0, y, X0 + pw, y, strokeColor=LIGHT, strokeWidth=0.4))
                 items.append(Line(X0 - 2.5, y, X0 + 2.5, y, strokeColor=BLACK, strokeWidth=0.6))
-                if k % every == 0:
+                if _on_step(v, lab):
                     T(X0 - size * 0.4, y, _fmt(v), "end")
                 v += ystep
-                k += 1
             for p in pts:
                 items.append(Circle(X0 + (p[0] - lo) * sx, Y0 + (p[1] - ylo) * sy, 2.0,
                                     fillColor=BLACK, strokeColor=BLACK))
@@ -868,6 +869,16 @@ def render_stats(spec, font, size, max_w, max_h):
         d.add(it)
     d.hAlign = "CENTER"
     return d
+
+
+def _label_step(step, scale, room):
+    """数字を付ける間隔：step の 1，2，5，10，20，50…倍のうち，数字どうしが room（pt）以上離れる最小のもの．"""
+    m = 1
+    while True:
+        for f in (1, 2, 5):
+            if f * m * step * scale >= room:
+                return f * m * step
+        m *= 10
 
 
 def _pad_range(lo, hi, step, pad_lo, pad_hi):
@@ -1039,6 +1050,55 @@ def _render_round(spec, font, size, max_w, max_h):
         for n in names:
             _point_label(c, n, pts[n], center, spec.get("label_pos", {}).get(n, dflt.get(n)))
     return c.drawing()
+
+
+# ------------------------------------------------------------------ 読み取れるかのチェック
+
+def _on_step(v, step):
+    return abs(v / step - round(v / step)) < 1e-6
+
+
+def readability(spec):
+    """統計のグラフで，問題を解くのに読み取る値が目盛り（方眼）の上に乗っているかを調べ，
+    乗っていない値の説明のリストを返す．値を問題文や図に書いてある場合は "values_given": true にする．"""
+    if spec.get("kind") != "stats" or spec.get("values_given"):
+        return []
+    chart = spec.get("chart", "bar")
+    bad = []
+    if chart in ("bar", "histogram"):
+        vals = [float(v) for v in (spec.get("values") if chart == "bar" else spec.get("counts", []))]
+        if not vals:
+            return []
+        ymax = float(spec.get("ymax", 0)) or max(vals) * 1.15 or 1
+        step = float(spec.get("y_tick", 0)) or _nice_step(ymax, 6)
+        off = [_fmt(v) for v in vals if not _on_step(v, step)]
+        if off:
+            bad.append(f"度数・値 {off} が縦の目盛り（{_fmt(step)}ごと）の上にない．y_tick を細かくする")
+    elif chart == "box":
+        summ = []
+        for b in spec.get("boxes", []):
+            if "data" in b:
+                summ += _five(sorted(float(v) for v in b["data"]))
+            else:
+                summ += [float(b[k]) for k in ("min", "q1", "median", "q3", "max")]
+        if summ:
+            lo = float(spec.get("xmin", min(summ)))
+            hi = float(spec.get("xmax", max(summ)))
+            step = float(spec.get("x_tick", 0)) or _nice_step(hi - lo, 6)
+            off = sorted({_fmt(v) for v in summ if not _on_step(v, step)})
+            if off:
+                bad.append(f"箱ひげ図の値（最小値・四分位数・中央値・最大値）{off} が目盛り（{_fmt(step)}ごと）の上にない．"
+                           "x_tick を細かくし grid を付けるか，データを変える")
+    elif chart == "scatter":
+        pts = [[float(a), float(b)] for a, b in spec.get("points", [])]
+        if pts:
+            xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+            xstep = float(spec.get("x_tick", 0)) or _nice_step(max(xs) - min(xs), 6)
+            ystep = float(spec.get("y_tick", 0)) or _nice_step(max(ys) - min(ys), 6)
+            off = [f"({_fmt(x)}, {_fmt(y)})" for x, y in pts if not (_on_step(x, xstep) and _on_step(y, ystep))]
+            if off:
+                bad.append(f"散布図の点 {off} が目盛りの上にない．x_tick・y_tick を細かくする")
+    return bad
 
 
 # ------------------------------------------------------------------ 入口

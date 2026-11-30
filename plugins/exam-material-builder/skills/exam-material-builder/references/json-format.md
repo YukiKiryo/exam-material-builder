@@ -146,7 +146,14 @@
 | box（箱ひげ図） | `"boxes": [{"data": [2, 4, 5, 7, 8], "label": "A組"}]`（data の代わりに min，q1，median，q3，max でもよい．四分位数は教科書の決め方：データを半分に分けたそれぞれの中央値） |
 | scatter（散布図） | `"points": [[1, 2], [3, 4]]` |
 
-`xlabel`，`ylabel`，`xmin`・`xmax`・`ymin`・`ymax`，`x_tick`・`y_tick`，`width_mm`，`height_mm` も付けられる．
+`xlabel`，`ylabel`，`xmin`・`xmax`・`ymin`・`ymax`，`x_tick`・`y_tick`（目盛りの間隔），`x_label_every`・`y_label_every`（数字を付ける間隔．なければ重ならない切りのよい間隔を自動で選ぶ），`grid`（箱ひげ図・散布図に目盛りの線を引く），`width_mm`，`height_mm` も付けられる．
+
+**読み取れるかのチェック**：問題を解くのに図から読む値（棒・ヒストグラムの度数，箱ひげ図の最小値・四分位数・中央値・最大値，散布図の点）が目盛りの上に乗っていないと，`build_pdf.py` が止まる．`x_tick`・`y_tick` を細かくする（箱ひげ図は `grid: true` も），またはデータを変える．値を問題文や図に数で書いてある場合だけ `"values_given": true` にする．
+
+```json
+{ "type": "figure", "kind": "stats", "chart": "box", "x_tick": 1, "grid": true, "xmin": 0, "xmax": 16,
+  "boxes": [{"data": [2, 3, 5, 7, 8, 9, 11, 13, 15]}] }
+```
 
 **solid（立体の見取図）**：見えない辺は自動で破線になる．
 

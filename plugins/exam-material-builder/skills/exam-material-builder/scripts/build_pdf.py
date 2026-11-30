@@ -909,10 +909,12 @@ def load_figures(doc, base_dir):
             spec = figures.resolve(b, FIGURES)
             n_checks += len(spec.get("checks", []))
             bad += [f"図 {b.get('id', '(idなし)')}：{m}" for m in figures.run_checks(spec)]
+            bad += [f"図 {b.get('id', '(idなし)')}：{m}（値を問題文や図に書いてあるなら \"values_given\": true）"
+                    for m in figures.readability(spec)]
         except figures.FigureError as e:
             bad.append(f"図 {b.get('id', '(idなし)')}：{e}")
     if bad:
-        sys.exit("[error] 図が問題文の条件と合わない（座標を直すこと）：\n  " + "\n  ".join(bad))
+        sys.exit("[error] 図が問題文の条件と合わないか，読み取る値が目盛りの上にない：\n  " + "\n  ".join(bad))
     return {"figures": len(blocks), "figure_checks": n_checks}
 
 

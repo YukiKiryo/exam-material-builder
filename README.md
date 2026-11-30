@@ -302,7 +302,8 @@ AIはこの順番で進めます．
 
 | 版 | 主な変更 | ダウンロード |
 |---|---|---|
-| v1.9.1（最新） | 解答・配点表の「得点」の列をなくし，「正否」の列だけにした．小計と合計の行の「正否」の欄に点数を書き込めるようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.1.zip) |
+| v1.9.2（最新） | 図から読み取る値（箱ひげ図の四分位数，度数など）が目盛りの上にあるかを調べるようにした．箱ひげ図・散布図に細かい目盛りと方眼を付けられるようにした．図の見本の大問4を，四分位数が読み取れる図に直した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.2.zip) |
+| v1.9.1 | 解答・配点表の「得点」の列をなくし，「正否」の列だけにした．小計と合計の行の「正否」の欄に点数を書き込めるようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.1.zip) |
 | v1.9.0 | 図（平面図形・関数のグラフ・数直線・統計のグラフ・立体）を描く `figure` ブロックを追加．図の条件チェック，解説での使い回し，問題冊子の先頭の注記 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.0.zip) |
 | v1.8.0 | 本番の問題PDFを読んで難易度を数値で測り，作った問題を本番の範囲に合わせて自動で直す（`difficulty_stats.py`） | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.8.0.zip) |
 | v1.7.0 | 解答・解説PDFの1ページ目に解答・配点表（正解・配点・正否・得点，小計・合計）を追加 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.7.0.zip) |
