@@ -16,7 +16,9 @@
 
 大問の並べ方（JSONの "page_break"．A4のみ）:
   * "section"（既定）：大問ごとに改ページし，1つの大問を1ページに収める（文字の大きさは自動）．
-  * "none"         ：大問を続けて詰めて並べる（演習プリント向け）．大問の途中では改ページしない．
+  * "none"         ：大問を続けて詰めて並べる（演習プリント向け）．大問が途中でページをまたぐ
+                     ときは，その大問の前で改ページする．改ページしても1ページに収まらない大問だけは
+                     ページをまたぐが，その場合も設問（問題文・選択肢・解答欄）の途中では切らない．
                      文字の大きさは --size，JSONの "font_size"，どちらもなければ 12pt．
 
 レイアウトの約束:
@@ -300,6 +302,23 @@ def block_flowables(block, s, font, base_dir):
     return out
 
 
+def section_groups(sec, s, font, base_dir):
+    """大問を「まとまり」のリストにする．1つのまとまり＝1つのブロック（設問なら問題文・選択肢・解答欄）．
+    見出しと指示文は最初のまとまりにくっつけ，見出しだけがページの下に残らないようにする．"""
+    head = []
+    if sec.get("heading"):
+        head.append(Paragraph("<b>" + esc(sec["heading"]) + "</b>", s.heading))
+    if sec.get("instruction"):
+        head.append(P(esc(sec["instruction"]), s.body, FRAME_INNER_W))
+        head.append(Spacer(1, s.size * 0.5))
+    groups = [block_flowables(b, s, font, base_dir) for b in sec.get("blocks", [])]
+    if groups:
+        groups[0] = head + groups[0]
+    else:
+        groups = [head]
+    return groups
+
+
 def section_flowables(sec, s, font, base_dir):
     out = []
     if sec.get("heading"):
@@ -369,12 +388,19 @@ def build(doc, out_path, font, base_dir, size, flow=False):
             story.append(PageBreak())
         if i == 0 and doc.get("title_on_first_page", True):
             story.extend(cover_flowables(doc, s))
-        fl = section_flowables(sec, s, font, base_dir)
         if flow:
-            # 大問の途中で改ページしない（1ページより長い大問は分かれる）
-            story.append(KeepTogether(fl + [Spacer(1, s.size * 0.8)]))
+            groups = section_groups(sec, s, font, base_dir)
+            flat = [f for g in groups for f in g] + [Spacer(1, s.size * 0.8)]
+            if height_of(flat) <= FRAME_H:
+                # 大問がページをまたぐなら，大問の前で改ページする
+                story.append(KeepTogether(flat))
+            else:
+                # 1ページに収まらない大問は，設問の切れ目でだけページをまたぐ
+                for g in groups:
+                    story.append(KeepTogether(g))
+                story.append(Spacer(1, s.size * 0.8))
         else:
-            story.extend(fl)
+            story.extend(section_flowables(sec, s, font, base_dir))
 
     footer = doc.get("footer", "")
 

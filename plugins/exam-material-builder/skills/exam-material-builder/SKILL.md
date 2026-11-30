@@ -3,7 +3,7 @@ name: exam-material-builder
 description: 塾・学校の講師が，生徒の志望校や検定の過去問・公式サンプルの形式と難易度に合わせたオリジナルの対策問題集を作るとき，または学年・教科・単元名を指定してその範囲の演習プリントを作るときに使う．問題と解答・解説を別々のPDFにする．小中高・全科目対応．Use when a teacher asks for original practice problems, mock exams modeled on past entrance-exam or certification questions, or unit worksheets for a given grade, subject and curriculum unit, delivered as problem and answer PDFs.
 license: MIT
 metadata:
-  version: "1.4.0"
+  version: "1.4.1"
   language: ja
 ---
 
@@ -121,7 +121,7 @@ python scripts/build_pdf.py 解答.json 解答.pdf --layout a4
 - B4（中とじ冊子）は，ページ数が4の倍数になるよう最後に白紙を足し，中とじの順（例：8ページなら 8・1／2・7／6・3／4・5）に並べる．
 - B4はどちらも，PDFの1ページがB4の片面にあたる．
 - 文字の大きさは**全ページ共通**．すべての大問が1ページに収まる最大の大きさ（初期値 9〜16pt）を自動で選ぶ．
-- 演習プリントなどで大問を**続けて詰めて並べる**ときは，JSONに `"page_break": "none"` を入れる（A4のみ．文字の大きさは `font_size`，既定12pt．大問の途中では改ページしない）．講師が選んだ並べ方に従う．
+- **単元モードでは，大問を続けて詰めて並べるのを既定にする**（JSONに `"page_break": "none"`．A4のみ．文字の大きさは `font_size`，既定12pt）．大問が途中でページをまたぐときはその大問の前で自動的に改ページし，改ページしても1ページに収まらない大問だけはページをまたぐ（設問の途中では切らない）．講師が大問ごとの改ページを希望したときだけ `"section"` にする．
 - 名前欄（`"name_field": true`）や難易度の表示（`"show_level": true`）も入れられる．
 - 1ページに収まらない大問があると，A4では警告が出る．B4では並びが崩れるためエラーで止まる．どちらの場合も，大問を分ける，本文量を見直す，のどちらにするか講師に相談する．
 - 英文は欧文書体で単語単位に改行し，日本語は禁則処理（行頭に「，．」」などを置かない）をして組む．
