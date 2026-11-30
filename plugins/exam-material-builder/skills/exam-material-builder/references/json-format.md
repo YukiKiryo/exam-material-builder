@@ -22,7 +22,12 @@
 | footer | | 各ページ右下の文字（塾名など） |
 | title_on_first_page | | false で題名を出さない（既定 true） |
 | layout | | 判型．`a4`（A4に1ページずつ，既定），`b4-2up`（B4横にB5を2面，順番どおり），`b4-booklet`（B4横にB5を2面，中とじ冊子）．`--layout` を指定するとそちらが優先 |
-| sections | ○ | 大問の配列．**1要素＝1ページ**（B4ではB5の1面） |
+| page_break | | `section`（大問ごとに改ページ，既定）または `none`（大問を続けて詰める．A4のみ．演習プリント向け） |
+| font_size | | `page_break: none` のときの文字の大きさ（既定12） |
+| name_field | | true で題名の下に「　年　組　番　名前＿＿」の欄を入れる．文字列を入れるとその文言にする（例：小学生向けに "　ねん　くみ　なまえ＿＿＿"） |
+| show_level | | true で設問番号の前に【基礎】などの難易度を出す |
+| coverage | | 単元モードの予定の問題数．`{"topics": {"学習項目": 問題数, …}, "levels": {"基礎": 問題数, …}}`．`check_pair.py` が照合する |
+| sections | ○ | 大問の配列．`page_break` が `section` なら**1要素＝1ページ**（B4ではB5の1面） |
 
 ## 大問（sections の要素）
 
@@ -37,7 +42,7 @@
 | text | text | 普通の文章 |
 | note | text | 小さめの注記（語注など） |
 | passage | text, title | 枠で囲んだ本文．空行（`\n\n`）で段落を分ける |
-| question | number, text, choices, answer_lines | 設問．choices は選択肢の配列，answer_lines は解答欄の行数 |
+| question | number, text, choices, answer_lines, topic, level | 設問．choices は選択肢の配列，answer_lines は解答欄の行数．topic は学習項目，level は難易度（単元モードでは必須） |
 | answer | number, correct, text | 解答・解説．correct が正答，text が解説 |
 | table | rows, header, col_widths_ratio | 表．rows は2次元配列，header=true で1行目に色を付ける |
 | image | path, width_mm | 図．path はJSONファイルからの相対パス |
@@ -53,4 +58,5 @@
 
 - 問題JSONの `question.number` と解答JSONの `answer.number` は，大問ごとに同じ順・同じ表記にする（`check_pair.py` で照合する）．
 - 選択肢は `"1. 本文"` のように記号から始める．正答 `correct` は記号（`"1"`）で書く．
+- 単元モードの見本は `assets/sample_unit_problem.json`，`assets/sample_unit_answer.json`．
 - 英文だけのブロック（日本語の文字を含まないもの）は欧文書体で組まれる．日本語が1文字でも入ると日本語書体になる．

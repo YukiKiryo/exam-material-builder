@@ -1,0 +1,142 @@
+{
+  "title": "演習プリント　正の数・負の数",
+  "subtitle": "中学1年　数学",
+  "footer": "サンプル教材",
+  "name_field": true,
+  "show_level": true,
+  "page_break": "none",
+  "font_size": 12,
+  "coverage": {
+    "topics": {
+      "加法と減法": 3,
+      "乗法と除法": 3,
+      "四則の混じった計算": 2,
+      "正の数・負の数の利用": 1
+    },
+    "levels": {
+      "基礎": 4,
+      "標準": 4,
+      "発展": 1
+    }
+  },
+  "sections": [
+    {
+      "heading": "1　加法と減法",
+      "instruction": "次の計算をしなさい．",
+      "blocks": [
+        {
+          "type": "question",
+          "number": "(1)",
+          "text": "(−7)＋(＋3)",
+          "topic": "加法と減法",
+          "level": "基礎",
+          "answer_lines": 1
+        },
+        {
+          "type": "question",
+          "number": "(2)",
+          "text": "(＋5)−(−8)",
+          "topic": "加法と減法",
+          "level": "基礎",
+          "answer_lines": 1
+        },
+        {
+          "type": "question",
+          "number": "(3)",
+          "text": "−6＋9−4",
+          "topic": "加法と減法",
+          "level": "標準",
+          "answer_lines": 1
+        }
+      ]
+    },
+    {
+      "heading": "2　乗法と除法",
+      "instruction": "次の計算をしなさい．",
+      "blocks": [
+        {
+          "type": "question",
+          "number": "(1)",
+          "text": "(−4)×(＋6)",
+          "topic": "乗法と除法",
+          "level": "基礎",
+          "answer_lines": 1
+        },
+        {
+          "type": "question",
+          "number": "(2)",
+          "text": "(−36)÷(−9)",
+          "topic": "乗法と除法",
+          "level": "基礎",
+          "answer_lines": 1
+        },
+        {
+          "type": "question",
+          "number": "(3)",
+          "text": "(−2)³",
+          "topic": "乗法と除法",
+          "level": "標準",
+          "answer_lines": 1
+        }
+      ]
+    },
+    {
+      "heading": "3　四則の混じった計算",
+      "instruction": "次の計算をしなさい．",
+      "blocks": [
+        {
+          "type": "question",
+          "number": "(1)",
+          "text": "8−(−3)×4",
+          "topic": "四則の混じった計算",
+          "level": "標準",
+          "answer_lines": 2
+        },
+        {
+          "type": "question",
+          "number": "(2)",
+          "text": "(−12)÷3＋(−2)×(−5)",
+          "topic": "四則の混じった計算",
+          "level": "標準",
+          "answer_lines": 2
+        }
+      ]
+    },
+    {
+      "heading": "4　正の数・負の数の利用",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "下の表は，5人のテストの得点を，70点を基準にしてそれより高い場合を正の数，低い場合を負の数で表したものです．"
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              "Aさん",
+              "Bさん",
+              "Cさん",
+              "Dさん",
+              "Eさん"
+            ],
+            [
+              "＋6",
+              "−3",
+              "0",
+              "＋8",
+              "−1"
+            ]
+          ]
+        },
+        {
+          "type": "question",
+          "number": "(1)",
+          "text": "5人の得点の平均は何点ですか．求め方も書きなさい．",
+          "topic": "正の数・負の数の利用",
+          "level": "発展",
+          "answer_lines": 4
+        }
+      ]
+    }
+  ]
+}

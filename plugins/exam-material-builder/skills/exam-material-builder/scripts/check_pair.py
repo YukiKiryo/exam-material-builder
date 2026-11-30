@@ -10,9 +10,13 @@
   * 解答の各ブロックに正答（correct）と解説（text）が入っているか
   * 選択肢つきの設問で，選択肢の重複がないか．正答が選択肢の記号に含まれるか
   * 空の本文がないか
+  * 単元モード：問題JSONに "coverage"（学習項目ごと・難易度ごとの予定の問題数）があるとき，
+    各設問の "topic"（学習項目）と "level"（難易度）を数え，予定どおりか，抜け・偏り・
+    予定にない項目がないかを調べる．coverage がなくても topic/level があれば配分を報告する．
 
 終了コード: すべて合格なら0，不合格があれば1．
 """
+import collections
 import json
 import re
 import sys
@@ -69,8 +73,31 @@ def main():
                 problems.append(f"大問{i} {x.get('number')}：正答（correct）がない")
             if not str(x.get("text", "")).strip():
                 problems.append(f"大問{i} {x.get('number')}：解説（text）がない")
+    # ---- 単元モード：学習項目と難易度の配分 ----
+    allq = [q for p in ps for q in blocks(p, "question")]
+    cov = prob.get("coverage")
+    distribution = None
+    if cov or any(q.get("topic") or q.get("level") for q in allq):
+        topics = collections.Counter(q.get("topic") for q in allq if q.get("topic"))
+        levels = collections.Counter(q.get("level") for q in allq if q.get("level"))
+        distribution = {"topics": dict(topics), "levels": dict(levels)}
+        if cov:
+            untagged = [q.get("number", "?") for q in allq if not q.get("topic") or not q.get("level")]
+            if untagged:
+                problems.append(f"学習項目（topic）か難易度（level）がない設問がある：{untagged}")
+            for key, label, actual in (("topics", "学習項目", topics), ("levels", "難易度", levels)):
+                plan = cov.get(key) or {}
+                for name, n in plan.items():
+                    if actual.get(name, 0) != n:
+                        problems.append(f"{label}「{name}」の問題数が予定と違う：予定{n}，実際{actual.get(name, 0)}")
+                extra = [k for k in actual if plan and k not in plan]
+                if extra:
+                    problems.append(f"予定にない{label}がある：{extra}（仕様書にない内容が入っていないか確認）")
+
     result = {"sections": len(ps), "questions": total_q,
               "status": "PASS" if not problems else "FAIL", "problems": problems}
+    if distribution is not None:
+        result["distribution"] = distribution
     print(json.dumps(result, ensure_ascii=False, indent=2))
     sys.exit(0 if not problems else 1)
 

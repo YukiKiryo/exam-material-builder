@@ -14,6 +14,11 @@
                  重ね，二つ折りにすると1ページ目から順に読める冊子になる．ページ数が4の倍数でないときは
                  最後に白紙を足す．
 
+大問の並べ方（JSONの "page_break"．A4のみ）:
+  * "section"（既定）：大問ごとに改ページし，1つの大問を1ページに収める（文字の大きさは自動）．
+  * "none"         ：大問を続けて詰めて並べる（演習プリント向け）．大問の途中では改ページしない．
+                     文字の大きさは --size，JSONの "font_size"，どちらもなければ 12pt．
+
 レイアウトの約束:
   * 大問（sections の1要素）ごとに改ページし，1つの大問を1ページ（B4冊子では1面）に収める．
   * 文字の大きさは全ページ共通．すべての大問が1ページに収まる最大の大きさを自動で選ぶ．
@@ -37,9 +42,9 @@ from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import (BaseDocTemplate, Frame, FrameBreak, Image, PageBreak,
-                                PageTemplate, Paragraph, SimpleDocTemplate, Spacer, Table,
-                                TableStyle)
+from reportlab.platypus import (BaseDocTemplate, Frame, FrameBreak, Image, KeepTogether,
+                                PageBreak, PageTemplate, Paragraph, SimpleDocTemplate, Spacer,
+                                Table, TableStyle)
 from reportlab.platypus import paragraph as rl_paragraph
 
 # ---- 禁則処理：行頭に来てはいけない文字を追加（全角の，．？！なども含める） ----
@@ -203,11 +208,15 @@ class Styles:
         self.indent_en = st("indent_en", leftIndent=size * 2.2, firstLineIndent=-size * 2.2, **en)
         self.choice = st("choice", leftIndent=size * 3.2, firstLineIndent=-size * 1.2)
         self.choice_en = st("choice_en", leftIndent=size * 3.2, firstLineIndent=-size * 1.2, **en)
+        self.name_field = st("name_field", alignment=2)  # 右寄せ
         self.note = st("note", fontSize=size * 0.85, leading=size * 1.35, textColor=colors.HexColor("#444444"))
 
     def pick(self, kind, text):
         en = is_mostly_latin(text)
         return getattr(self, kind + "_en") if en and hasattr(self, kind + "_en") else getattr(self, kind)
+
+
+SHOW_LEVEL = False  # JSONの "show_level": true で設問番号の前に【基礎】などを出す
 
 
 def block_flowables(block, s, font, base_dir):
@@ -242,6 +251,8 @@ def block_flowables(block, s, font, base_dir):
         txt = block.get("text", "")
         # 設問番号（「問1」など）は日本語書体で組む
         head = f'<font name="{font}"><b>{esc(num)}</b>　</font>' if num else ""
+        if SHOW_LEVEL and t == "question" and block.get("level"):
+            head = f'<font name="{font}">【{esc(block["level"])}】</font>' + head
         if t == "answer" and block.get("correct") not in (None, ""):
             head += f'<font name="{font}"><b>正答：{esc(block["correct"])}</b></font><br/>'
         out.append(P(head + esc(txt), s.pick("indent", txt), FRAME_INNER_W))
@@ -301,10 +312,18 @@ def section_flowables(sec, s, font, base_dir):
     return out
 
 
+NAME_FIELD_DEFAULT = "　　年　　組　　番　名前＿＿＿＿＿＿＿＿＿＿＿＿"
+
+
 def cover_flowables(doc, s):
     out = [Paragraph(esc(doc.get("title", "")), s.title)]
     if doc.get("subtitle"):
         out.append(Paragraph(esc(doc["subtitle"]), s.subtitle))
+    nf = doc.get("name_field")
+    if nf:
+        text = NAME_FIELD_DEFAULT if nf is True else str(nf)
+        out.append(Spacer(1, s.size * 0.4))
+        out.append(Paragraph(esc(text), s.name_field))
     out.append(Spacer(1, s.size))
     return out
 
@@ -342,15 +361,20 @@ def choose_size(doc, font, base_dir, min_size, max_size, fixed=None):
     return min_size, fits(doc, min_size, font, base_dir)
 
 
-def build(doc, out_path, font, base_dir, size):
+def build(doc, out_path, font, base_dir, size, flow=False):
     s = Styles(font, size)
     story = []
     for i, sec in enumerate(doc["sections"]):
-        if i > 0:
+        if i > 0 and not flow:
             story.append(PageBreak())
         if i == 0 and doc.get("title_on_first_page", True):
             story.extend(cover_flowables(doc, s))
-        story.extend(section_flowables(sec, s, font, base_dir))
+        fl = section_flowables(sec, s, font, base_dir)
+        if flow:
+            # 大問の途中で改ページしない（1ページより長い大問は分かれる）
+            story.append(KeepTogether(fl + [Spacer(1, s.size * 0.8)]))
+        else:
+            story.extend(fl)
 
     footer = doc.get("footer", "")
 
@@ -455,9 +479,23 @@ def main():
     if not doc.get("sections"):
         sys.exit("[error] sections が空．大問を1つ以上入れること．")
     base_dir = os.path.dirname(os.path.abspath(a.json_path))
+    global SHOW_LEVEL
+    SHOW_LEVEL = bool(doc.get("show_level"))
     layout = a.layout or doc.get("layout", "a4")
     configure_layout(layout)
     font, font_path = register_font(a.font)
+    page_break = doc.get("page_break", "section")
+    if page_break not in ("section", "none"):
+        sys.exit(f"[error] page_break は section か none：{page_break}")
+    if page_break == "none":
+        if layout != "a4":
+            sys.exit("[error] page_break: none（大問を続けて並べる）はA4でだけ使える．")
+        size = a.size or float(doc.get("font_size", 12))
+        pages = build(doc, a.out_pdf, font, base_dir, size, flow=True)
+        print(json.dumps({"output": a.out_pdf, "layout": layout, "page_break": "none", "font": font_path,
+                          "font_size_pt": size, "sections": len(doc["sections"]), "pages": pages},
+                         ensure_ascii=False))
+        return
     size, over = choose_size(doc, font, base_dir, a.min_size, a.max_size, a.size)
 
     if layout in ("b4-2up", "b4-booklet"):
