@@ -508,9 +508,10 @@ def print_advice(spans):
 
 
 def warn_spans(spans, size):
+    """size：その大問を収めようとした最小の文字の大きさ．"""
     if spans:
         print(f"[warn] 大問 {spans} は{size}ptでも1ページに収まらずページをまたぐ．文字はこれ以上小さくしない．"
-              "講師に片面印刷をすすめるか，大問を分ける・本文量を見直すかを相談すること．", file=sys.stderr)
+              "講師に片面印刷をすすめる（大問を分ける案は出してよいが，本文を減らす案は出さない）．", file=sys.stderr)
 
 
 def main():
@@ -553,9 +554,9 @@ def main():
 
     if layout in ("b4-2up", "b4-booklet"):
         if over:
-            sys.exit(f"[error] 大問 {[i + 1 for i in over]} が{size}ptでもB5の1面に収まらない．"
+            sys.exit(f"[error] 大問 {[i + 1 for i in over]} が{a.size or a.min_size}ptでもB5の1面に収まらない．"
                      "B4では並びが崩れるためPDFを作らない．文字はこれ以上小さくしない．"
-                     "大問を分ける，本文量を減らす，A4にして片面印刷にする，のどれにするか講師に相談すること．")
+                     "A4にして片面印刷にするか，大問を分けるかを講師に相談すること（本文を減らす案は出さない）．")
         sheets, n_pages = build_booklet(doc, a.out_pdf, font, base_dir, size, mode=layout)
         how = ("B4横・両面印刷（短辺とじ）．印刷した紙を順に重ねて二つ折りにする" if layout == "b4-booklet"
                else "B4横・片面印刷（両面にする場合は短辺とじ）．順に重ねて左上などをとじる")
@@ -572,7 +573,7 @@ def main():
               "sections": len(doc["sections"]), "pages": pages,
               "sections_over_one_page": spans, **print_advice(spans)}
     print(json.dumps(report, ensure_ascii=False))
-    warn_spans(spans, size)
+    warn_spans(spans, a.size or a.min_size)
 
 
 if __name__ == "__main__":
