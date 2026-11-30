@@ -302,7 +302,8 @@ AIはこの順番で進めます．
 
 | 版 | 主な変更 | ダウンロード |
 |---|---|---|
-| v1.10.3（最新） | 直方体の頂点Hの名前をさらに1pt左に移した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.3.zip) |
+| v1.10.4（最新） | 直方体の頂点Hの名前をさらに1pt左に移した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.4.zip) |
+| v1.10.3 | 直方体の頂点Hの名前をさらに1pt左に移した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.3.zip) |
 | v1.10.2 | 直方体の頂点Bの名前を5pt下に，Hの名前を2pt左に移した．点の名前を pt 単位で微調整できる label_offset を追加 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.2.zip) |
 | v1.10.1 | 直方体の頂点Bの名前を上の面の中（頂点のすぐ上），Hの名前を手前の面の中（頂点の右下）に置くようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.1.zip) |
 | v1.10.0 | 図の中に式を入れない決まりにした（複数のグラフがあるときだけ，図の外のそのグラフのそばに式を置く）．問題の図から答えが読み取れないかを確認するようにした（読み取りが主旨の問題は除く）．直方体の頂点BとHの名前の位置を直した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.0.zip) |

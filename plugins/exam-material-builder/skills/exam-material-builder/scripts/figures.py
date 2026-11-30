@@ -1059,7 +1059,7 @@ def render_solid(spec, font, size, max_w, max_h):
         names = spec.get("labels") or list("ABCDEFGH")
         spec = dict(spec)
         spec["label_pos"] = dict({names[1]: "nnw", names[7]: "se"}, **spec.get("label_pos", {}))
-        spec["label_offset"] = dict({names[1]: [0, -5], names[7]: [-3, 0]}, **spec.get("label_offset", {}))
+        spec["label_offset"] = dict({names[1]: [0, -5], names[7]: [-4, 0]}, **spec.get("label_offset", {}))
     _labels(c, pts2, spec, center, neighbors(pts2, extra, edges.keys()))
     return c.drawing()
 
