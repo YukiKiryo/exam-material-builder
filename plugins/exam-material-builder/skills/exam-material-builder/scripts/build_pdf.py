@@ -2,20 +2,23 @@
 """教材JSONからPDFを組版する（A4に1ページずつ，またはB4横の中とじ冊子）．
 
 使い方:
-    python build_pdf.py 教材.json 出力.pdf [--layout a4|b4-booklet] [--font フォント.ttf]
+    python build_pdf.py 教材.json 出力.pdf [--layout a4|b4-2up|b4-booklet] [--font フォント.ttf]
                         [--min-size 9] [--max-size 16]
 
 判型（--layout．JSONの "layout" でも指定できる．コマンドの指定が優先）:
   * a4（既定）  ：A4縦に1ページずつ．
-  * b4-booklet ：B4横（JIS，364×257mm）の用紙にB5縦（182×257mm）のページを左右2面ずつ並べ，
-                 中とじ冊子の順（面付け）に並べる．両面印刷（短辺とじ）して重ね，二つ折りにすると
-                 1ページ目から順に読める冊子になる．ページ数が4の倍数でないときは最後に白紙を足す．
+  * b4-2up    ：B4横（JIS，364×257mm）の用紙にB5縦（182×257mm）のページを左右2面ずつ，
+                 順番どおりに並べる（1枚目に1・2ページ，2枚目に3・4ページ…）．ページ数が奇数のときは
+                 最後の右面を白紙にする．
+  * b4-booklet ：b4-2upと同じ用紙・面で，中とじ冊子の順（面付け）に並べる．両面印刷（短辺とじ）して
+                 重ね，二つ折りにすると1ページ目から順に読める冊子になる．ページ数が4の倍数でないときは
+                 最後に白紙を足す．
 
 レイアウトの約束:
   * 大問（sections の1要素）ごとに改ページし，1つの大問を1ページ（B4冊子では1面）に収める．
   * 文字の大きさは全ページ共通．すべての大問が1ページに収まる最大の大きさを自動で選ぶ．
   * a4では，最小の大きさでも1ページに収まらない大問は複数ページにまたがらせて警告を出す．
-  * b4-bookletでは面付けが崩れるため，収まらない大問があるとPDFを作らずにエラーで止まる．
+  * B4（b4-2up，b4-booklet）では並びが崩れるため，収まらない大問があるとPDFを作らずにエラーで止まる．
 
 JSONの書式は references/json-format.md を参照．
 必要なライブラリ: reportlab（ChatGPT・Claude・Geminiのコード実行環境には標準で入っている）．
@@ -50,6 +53,8 @@ LAYOUTS = {
     "a4": dict(page=(210 * mm, 297 * mm), margin_x=18 * mm, margin_top=16 * mm,
                margin_bottom=16 * mm, footer=6 * mm),
     # B4横に並べるB5縦の1面（JIS B5：182×257mm）
+    "b4-2up": dict(page=(182 * mm, 257 * mm), margin_x=14 * mm, margin_top=13 * mm,
+                   margin_bottom=13 * mm, footer=5 * mm),
     "b4-booklet": dict(page=(182 * mm, 257 * mm), margin_x=14 * mm, margin_top=13 * mm,
                        margin_bottom=13 * mm, footer=5 * mm),
 }
@@ -61,7 +66,7 @@ def configure_layout(name):
     global LAYOUT, PAGE_W, PAGE_H, MARGIN_X, MARGIN_TOP, MARGIN_BOTTOM, FOOTER_SPACE
     global FRAME_W, FRAME_H, FRAME_INNER_W
     if name not in LAYOUTS:
-        sys.exit(f"[error] 未対応の判型：{name}（a4 または b4-booklet）")
+        sys.exit(f"[error] 未対応の判型：{name}（a4，b4-2up，b4-booklet のどれか）")
     L = LAYOUTS[name]
     LAYOUT = name
     PAGE_W, PAGE_H = L["page"]
@@ -373,12 +378,22 @@ def booklet_order(n_pages):
     return order
 
 
-def build_booklet(doc, out_path, font, base_dir, size):
-    """B4横にB5を2面ずつ，中とじ冊子の順に並べて組む．物理ページ数を返す．"""
+def sequential_order(n_pages):
+    """順番どおりの並び（1枚目に1・2，2枚目に3・4…）を返す．"""
+    return list(range(1, n_pages + 1))
+
+
+def build_booklet(doc, out_path, font, base_dir, size, mode="b4-booklet"):
+    """B4横にB5を2面ずつ並べて組む．mode が b4-booklet なら中とじの面付け，
+    b4-2up なら順番どおり．（PDFのページ数，論理ページ数）を返す．"""
     s = Styles(font, size)
     secs = doc["sections"]
-    n_pages = ((len(secs) + 3) // 4) * 4
-    order = booklet_order(n_pages)
+    if mode == "b4-booklet":
+        n_pages = ((len(secs) + 3) // 4) * 4
+        order = booklet_order(n_pages)
+    else:
+        n_pages = ((len(secs) + 1) // 2) * 2
+        order = sequential_order(n_pages)
     sheet_w, sheet_h = SHEET_B4_LANDSCAPE
 
     def logical_page(k):
@@ -445,15 +460,16 @@ def main():
     font, font_path = register_font(a.font)
     size, over = choose_size(doc, font, base_dir, a.min_size, a.max_size, a.size)
 
-    if layout == "b4-booklet":
+    if layout in ("b4-2up", "b4-booklet"):
         if over:
             sys.exit(f"[error] 大問 {[i + 1 for i in over]} が{size}ptでもB5の1面に収まらない．"
-                     "B4冊子では面付けが崩れるためPDFを作らない．大問を分けるか本文量を減らすこと．")
-        sheets, n_pages = build_booklet(doc, a.out_pdf, font, base_dir, size)
+                     "B4では並びが崩れるためPDFを作らない．大問を分けるか本文量を減らすこと．")
+        sheets, n_pages = build_booklet(doc, a.out_pdf, font, base_dir, size, mode=layout)
+        how = ("B4横・両面印刷（短辺とじ）．印刷した紙を順に重ねて二つ折りにする" if layout == "b4-booklet"
+               else "B4横・片面印刷（両面にする場合は短辺とじ）．順に重ねて左上などをとじる")
         report = {"output": a.out_pdf, "layout": layout, "font": font_path, "font_size_pt": size,
-                  "sections": len(doc["sections"]), "booklet_pages": n_pages,
-                  "blank_pages": n_pages - len(doc["sections"]), "pdf_pages": sheets,
-                  "print": "B4横・両面印刷（短辺とじ）．印刷した紙を順に重ねて二つ折りにする"}
+                  "sections": len(doc["sections"]), "logical_pages": n_pages,
+                  "blank_pages": n_pages - len(doc["sections"]), "pdf_pages": sheets, "print": how}
         print(json.dumps(report, ensure_ascii=False))
         return
 
