@@ -3,7 +3,7 @@ name: exam-material-builder
 description: 塾・学校の講師が，生徒の志望校や検定の過去問・公式サンプルの形式と難易度に合わせたオリジナルの対策問題集を作るとき，または学年・教科・単元名を指定してその範囲の演習プリントを作るときに使う．問題と解答・解説を別々のPDFにする．小中高・全科目対応．Use when a teacher asks for original practice problems, mock exams modeled on past entrance-exam or certification questions, or unit worksheets for a given grade, subject and curriculum unit, delivered as problem and answer PDFs.
 license: MIT
 metadata:
-  version: "1.10.1"
+  version: "1.10.2"
   language: ja
 ---
 

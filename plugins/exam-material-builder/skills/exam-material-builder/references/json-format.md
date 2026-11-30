@@ -109,7 +109,7 @@
 | point | `{"point": ["P", "Q"]}` | 点の印（`"open": true` で白丸） |
 | label | `{"label": {"at": [1, 2], "text": "S"}}` | 好きな位置に文字 |
 
-どの部品にも `"style": "dashed"`（破線）／`"dotted"`（点線），`"width"`（線の太さ）を付けられる．点の名前は自動で線に重ならない向きに置く．向きを決めたいときは `"label_pos": {"A": "sw"}`（n，s，e，w，ne，nw，se，sw，nne，nnw，sse，ssw），細かく決めたいときは `{"A": [-0.5, 0.8]}`（[右へ，上へ]．文字の大きさを1とした量），出さない点は `"hide_labels": ["H"]`，名前を全部出さないときは `"point_labels": false`．
+どの部品にも `"style": "dashed"`（破線）／`"dotted"`（点線），`"width"`（線の太さ）を付けられる．点の名前は自動で線に重ならない向きに置く．向きを決めたいときは `"label_pos": {"A": "sw"}`（n，s，e，w，ne，nw，se，sw，nne，nnw，sse，ssw），細かく決めたいときは `{"A": [-0.5, 0.8]}`（[右へ，上へ]．文字の大きさを1とした量），最後に少しだけずらしたいときは `"label_offset": {"A": [0, -5]}`（[右へ，上へ]．pt），出さない点は `"hide_labels": ["H"]`，名前を全部出さないときは `"point_labels": false`．
 
 **graph（関数のグラフ・座標平面）**：
 

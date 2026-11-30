@@ -260,7 +260,7 @@ POS = {"n": (0, 1), "s": (0, -1), "e": (1, 0), "w": (-1, 0), "ne": (0.8, 0.8), "
        "sse": (0.45, -0.85), "ssw": (-0.45, -0.85)}
 
 
-def _point_label(c, name, p, center, pos=None, text=None, nbrs=None):
+def _point_label(c, name, p, center, pos=None, text=None, nbrs=None, offset=None):
     """点の名前を置く．pos（n，ne など）がなければ，その点から出ている線のいちばん広いすき間の
     まん中の向きに置く（線に重ならないように）．線がなければ図の中心から離れる向きに置く．"""
     s = text if text is not None else name
@@ -284,6 +284,8 @@ def _point_label(c, name, p, center, pos=None, text=None, nbrs=None):
             x, y = x + math.cos(mid) * d, y + math.sin(mid) * d
     else:
         x, y = _dir_offset(c, p, center, d)
+    if offset:
+        x, y = x + float(offset[0]), y + float(offset[1])  # 最後の微調整（pt．右へ，上へ）
     c.text(x, y, s)
 
 
@@ -517,10 +519,11 @@ def _labels(c, pts, spec, center, nbrs=None):
     names = pts.keys() if show is True else (show or [])
     hide = set(spec.get("hide_labels", []))
     nbrs = nbrs or {}
+    offs = spec.get("label_offset", {})
     for n in names:
         if n in hide:
             continue
-        _point_label(c, n, _pt(pts, n), center, pos.get(n), nbrs=nbrs.get(n))
+        _point_label(c, n, _pt(pts, n), center, pos.get(n), nbrs=nbrs.get(n), offset=offs.get(n))
 
 
 def render_graph(spec, font, size, max_w, max_h):
@@ -1056,6 +1059,7 @@ def render_solid(spec, font, size, max_w, max_h):
         names = spec.get("labels") or list("ABCDEFGH")
         spec = dict(spec)
         spec["label_pos"] = dict({names[1]: "nnw", names[7]: "se"}, **spec.get("label_pos", {}))
+        spec["label_offset"] = dict({names[1]: [0, -5], names[7]: [-2, 0]}, **spec.get("label_offset", {}))
     _labels(c, pts2, spec, center, neighbors(pts2, extra, edges.keys()))
     return c.drawing()
 

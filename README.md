@@ -302,7 +302,8 @@ AIはこの順番で進めます．
 
 | 版 | 主な変更 | ダウンロード |
 |---|---|---|
-| v1.10.1（最新） | 直方体の頂点Bの名前を上の面の中（頂点のすぐ上），Hの名前を手前の面の中（頂点の右下）に置くようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.1.zip) |
+| v1.10.2（最新） | 直方体の頂点Bの名前を5pt下に，Hの名前を2pt左に移した．点の名前を pt 単位で微調整できる label_offset を追加 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.2.zip) |
+| v1.10.1 | 直方体の頂点Bの名前を上の面の中（頂点のすぐ上），Hの名前を手前の面の中（頂点の右下）に置くようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.1.zip) |
 | v1.10.0 | 図の中に式を入れない決まりにした（複数のグラフがあるときだけ，図の外のそのグラフのそばに式を置く）．問題の図から答えが読み取れないかを確認するようにした（読み取りが主旨の問題は除く）．直方体の頂点BとHの名前の位置を直した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.0.zip) |
 | v1.9.3 | 図の見本の大問2で，グラフの中に式（y＝… の文字）を入れないようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.3.zip) |
 | v1.9.2 | 図から読み取る値（箱ひげ図の四分位数，度数など）が目盛りの上にあるかを調べるようにした．箱ひげ図・散布図に細かい目盛りと方眼を付けられるようにした．図の見本の大問4を，四分位数が読み取れる図に直した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.2.zip) |
