@@ -3,7 +3,7 @@
 
 使い方:
     python build_pdf.py 教材.json 出力.pdf [--layout a4|b4-2up|b4-booklet] [--font フォント.ttf]
-                        [--min-size 10.5] [--max-size 16]
+                        [--min-size 12] [--max-size 16]
 
 判型（--layout．JSONの "layout" でも指定できる．コマンドの指定が優先）:
   * a4（既定）  ：A4縦に1ページずつ．
@@ -23,7 +23,7 @@
 
 ページの基本ルール（両面印刷でページをめくりながら解かせない）:
   * 1つの大問は1ページ（B4では1面）の中に収め，両面印刷しても問題の途中でページをめくらずに解けるようにする．
-  * 収めるために文字を読みにくい大きさまで小さくしない（最小は --min-size，既定10.5pt）．
+  * 収めるために文字を読みにくい大きさまで小さくしない（最小は --min-size，既定12pt）．
   * それでも収まらない大問はページをまたがせ，結果の "duplex_ok" を false にして片面印刷をすすめる．
 
 レイアウトの約束:
@@ -520,7 +520,7 @@ def main():
     ap.add_argument("out_pdf")
     ap.add_argument("--layout", choices=sorted(LAYOUTS), help="判型．省略時はJSONの layout，なければ a4")
     ap.add_argument("--font", help="日本語TrueTypeフォント（.ttf/.ttc）のパス")
-    ap.add_argument("--min-size", type=float, default=10.5,
+    ap.add_argument("--min-size", type=float, default=12.0,
                     help="自動調整で使う最小の文字の大きさ．読みにくくなるので既定より小さくしない")
     ap.add_argument("--max-size", type=float, default=16.0)
     ap.add_argument("--size", type=float, help="文字の大きさを固定する（自動調整しない）")
@@ -543,6 +543,9 @@ def main():
         if layout != "a4":
             sys.exit("[error] page_break: none（大問を続けて並べる）はA4でだけ使える．")
         size = a.size or float(doc.get("font_size", 12))
+        if not a.size and size < a.min_size:
+            print(f"[warn] font_size {size}pt は最小の{a.min_size}ptより小さいので{a.min_size}ptにした．", file=sys.stderr)
+            size = a.min_size
         pages, spans = build(doc, a.out_pdf, font, base_dir, size, flow=True)
         print(json.dumps({"output": a.out_pdf, "layout": layout, "page_break": "none", "font": font_path,
                           "font_size_pt": size, "sections": len(doc["sections"]), "pages": pages,
