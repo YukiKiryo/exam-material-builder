@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""教材JSONからPDFを組版する（A4に1ページずつ，またはB4横の中とじ冊子）．
+"""教材JSONからPDFを組版する（A4に1ページずつ，またはB4横に2面ずつ）．
 
 使い方:
     python build_pdf.py 教材.json 出力.pdf [--layout a4|b4-2up|b4-booklet] [--font フォント.ttf]
@@ -9,7 +9,9 @@
   * a4（既定）  ：A4縦に1ページずつ．
   * b4-2up    ：B4横（JIS，364×257mm）の用紙にB5縦（182×257mm）のページを左右2面ずつ，
                  順番どおりに並べる（1枚目に1・2ページ，2枚目に3・4ページ…）．ページ数が奇数のときは
-                 最後の右面を白紙にする．
+                 最後の右面を白紙にする．1面に収まらない大問は，2面なら同じ側の左右（見開き）に置き，
+                 3面以上なら紙のおもての左から始めて各紙のうらを白紙にする（両面印刷しても
+                 めくらずに解ける．結果的に片面印刷と同じになる）．挟んだ白紙の面には「白紙」と書く．
   * b4-booklet ：b4-2upと同じ用紙・面で，中とじ冊子の順（面付け）に並べる．両面印刷（短辺とじ）して
                  重ね，二つ折りにすると1ページ目から順に読める冊子になる．ページ数が4の倍数でないときは
                  最後に白紙を足す．
@@ -24,13 +26,14 @@
 ページの基本ルール（両面印刷でページをめくりながら解かせない）:
   * 1つの大問は1ページ（B4では1面）の中に収め，両面印刷しても問題の途中でページをめくらずに解けるようにする．
   * 収めるために文字を読みにくい大きさまで小さくしない（最小は --min-size，既定12pt）．
-  * それでも収まらない大問はページをまたがせ，結果の "duplex_ok" を false にして片面印刷をすすめる．
+  * それでも収まらない大問は，a4ではページをまたがせ，結果の "duplex_ok" を false にして片面印刷をすすめる．
+    b4-2upでは白紙の面を挟んで，両面印刷のままめくらずに解けるようにする．
 
 レイアウトの約束:
   * 大問（sections の1要素）ごとに改ページし，1つの大問を1ページ（B4冊子では1面）に収める．
   * 文字の大きさは全ページ共通．すべての大問が1ページに収まる最大の大きさを自動で選ぶ．
   * a4では，最小の大きさでも1ページに収まらない大問は複数ページにまたがらせて警告を出す．
-  * B4（b4-2up，b4-booklet）では並びが崩れるため，収まらない大問があるとPDFを作らずにエラーで止まる．
+  * b4-booklet（中とじ）では並びが崩れるため，収まらない大問があるとPDFを作らずにエラーで止まる．
 
 JSONの書式は references/json-format.md を参照．
 必要なライブラリ: reportlab（ChatGPT・Claude・Geminiのコード実行環境には標準で入っている）．
@@ -499,6 +502,161 @@ def build_booklet(doc, out_path, font, base_dir, size, mode="b4-booklet"):
     return pdf.page, n_pages
 
 
+def pack_faces(groups, avail_h):
+    """まとまり（設問など）のリストを，高さ avail_h の面に詰め，面ごとのFlowableのリストを返す．
+    まとまりは面をまたがないように詰め，1面に収まらないまとまりだけは中身の切れ目で分ける．"""
+    faces, cur, used = [], [], 0.0
+
+    def new_face():
+        nonlocal cur, used
+        if cur:
+            faces.append(cur)
+        cur, used = [], 0.0
+
+    def put(f):
+        """1つのFlowableを置く．入らなければ次の面へ，1面より大きければ分割する．"""
+        nonlocal used
+        _, h = f.wrap(FRAME_INNER_W, avail_h)
+        h += f.getSpaceBefore() + f.getSpaceAfter()
+        if used + h <= avail_h:
+            cur.append(f)
+            used += h
+            return
+        if cur and h <= avail_h:
+            new_face()
+            put(f)
+            return
+        parts = f.split(FRAME_INNER_W, avail_h - used)
+        if len(parts) < 2:
+            if cur:
+                new_face()
+                put(f)
+                return
+            cur.append(f)  # 分けられない大きなもの（図など）．そのまま置く
+            used = avail_h
+            return
+        put(parts[0])
+        new_face()
+        for p in parts[1:]:
+            put(p)
+
+    for g in groups:
+        h = height_of(g)
+        if used + h <= avail_h:
+            cur.extend(g)
+            used += h
+        elif h <= avail_h:
+            new_face()
+            cur.extend(g)
+            used = h
+        else:
+            for f in g:
+                put(f)
+    new_face()
+    return faces
+
+
+def place_faces(start, k):
+    """順番どおりのB4（1枚＝おもて左右・うら左右の4面）で，k面の大問を start 面目（0始まり）から
+    置くときの各面の位置を返す．同じ紙のおもてとうらの両方を使わない（めくらずに解ける）ように，
+    うらに続きそうなときは白紙を挟んで次の紙のおもてに進める．"""
+    pos, used = [], {}
+    p = start
+    for _ in range(k):
+        while True:
+            sheet, side = p // 4, (p % 4) // 2
+            if used.get(sheet, side) == side:
+                break
+            p = (sheet + 1) * 4   # 次の紙のおもての左へ
+        used[sheet] = side
+        pos.append(p)
+        p += 1
+    return pos
+
+
+def build_2up(doc, out_path, font, base_dir, size):
+    """B4横に順番どおり2面ずつ並べて組む（b4-2up）．
+    1面に収まらない大問は，両面印刷でもめくらずに解けるように並べる：
+      * 1つの大問が同じ紙のおもてとうらの両方にかからないように，必要なところに白紙の面を挟む
+        （2面の大問は同じ側の左右に置く．3面以上の大問は紙のうらを白紙にして次の紙に続ける．
+        結果的に片面印刷と同じになる）．白紙の数がいちばん少ない置き方を選ぶ．
+    （PDFのページ数，面の情報）を返す．"""
+    s = Styles(font, size)
+    secs = doc["sections"]
+    avail = FRAME_H - 1  # 丸めの誤差で次の面にあふれないよう少し余裕を取る
+    slots = []        # 面ごとの内容（None は白紙）
+    owner = []        # 面ごとの大問番号（白紙は None）
+    inserted = []     # めくらずに済むよう挟んだ白紙の面（1始まり）
+    spans = []
+    for i, sec in enumerate(secs):
+        groups = section_groups(sec, s, font, base_dir)
+        if i == 0 and doc.get("title_on_first_page", True):
+            groups[0] = cover_flowables(doc, s) + groups[0]
+        faces = pack_faces(groups, avail)
+        k = len(faces)
+
+        if k > 1:
+            spans.append(i + 1)
+        start = len(slots)
+        best = min((place_faces(start + off, k) for off in range(4)), key=lambda ps: (ps[-1], ps[0]))
+        for j, pos in enumerate(best):
+            while len(slots) < pos:
+                slots.append(None)
+                owner.append(None)
+                inserted.append(len(slots))
+            slots.append(faces[j])
+            owner.append(i + 1)
+    if len(slots) % 2 == 1:
+        slots.append(None)
+        owner.append(None)
+
+    story = []
+    for idx, fc in enumerate(slots):
+        if idx > 0:
+            story.append(FrameBreak())
+        story.extend(fc if fc else [Spacer(1, 1)])
+
+    numbers, n = [], 0
+    for fc in slots:
+        if fc:
+            n += 1
+            numbers.append(n)
+        else:
+            numbers.append(None)
+
+    frames = [Frame(off + MARGIN_X, MARGIN_BOTTOM + FOOTER_SPACE, FRAME_W,
+                    PAGE_H - MARGIN_TOP - MARGIN_BOTTOM - FOOTER_SPACE, id=fid)
+              for off, fid in ((0, "left"), (PAGE_W, "right"))]
+    footer = doc.get("footer", "")
+    inserted_set = set(inserted)
+
+    def on_page(canvas, d):
+        canvas.saveState()
+        canvas.setFont(font, 8)
+        for side, off in ((0, 0), (1, PAGE_W)):
+            idx = 2 * (d.page - 1) + side
+            if idx >= len(slots):
+                continue
+            if numbers[idx]:
+                canvas.drawCentredString(off + PAGE_W / 2, MARGIN_BOTTOM - 2 * mm, f"- {numbers[idx]} -")
+                if footer:
+                    canvas.drawRightString(off + PAGE_W - MARGIN_X, MARGIN_BOTTOM - 2 * mm, footer)
+            elif idx + 1 in inserted_set:
+                canvas.drawCentredString(off + PAGE_W / 2, MARGIN_BOTTOM - 2 * mm, "（このページは白紙です）")
+        canvas.restoreState()
+
+    pdf = BaseDocTemplate(out_path, pagesize=SHEET_B4_LANDSCAPE,
+                          title=doc.get("title", ""), author=doc.get("author", ""))
+    pdf.addPageTemplates([PageTemplate(id="b4", frames=frames, onPage=on_page)])
+    pdf.build(story)
+    expected = len(slots) // 2
+    if pdf.page != expected:
+        sys.exit(f"[error] 面の割り付けがずれた（PDF {pdf.page}ページ，想定 {expected}ページ）．"
+                 "どこかの面で内容があふれている．")
+    return pdf.page, {"faces": len(slots), "content_faces": n, "inserted_blank_faces": inserted,
+                      "sections_over_one_page": spans}
+
+
 def print_advice(spans):
     """両面印刷してよいか（ページをめくらずに解けるか）を返す．"""
     if spans:
@@ -555,14 +713,30 @@ def main():
         return
     size, over = choose_size(doc, font, base_dir, a.min_size, a.max_size, a.size)
 
-    if layout in ("b4-2up", "b4-booklet"):
+    if layout == "b4-2up":
+        sheets, info = build_2up(doc, a.out_pdf, font, base_dir, size)
+        spans = info["sections_over_one_page"]
+        if info["inserted_blank_faces"]:
+            how = ("B4横・両面印刷（短辺とじ）．1面に収まらない大問はめくらずに解けるよう白紙の面を挟んだ"
+                   f"（白紙：{info['inserted_blank_faces']}面目）．順に重ねて左上などをとじる")
+        else:
+            how = "B4横・片面印刷でも両面印刷（短辺とじ）でもよい．順に重ねて左上などをとじる"
+        report = {"output": a.out_pdf, "layout": layout, "font": font_path, "font_size_pt": size,
+                  "sections": len(doc["sections"]), "pdf_pages": sheets, **info,
+                  "duplex_ok": True, "print": how}
+        print(json.dumps(report, ensure_ascii=False))
+        if spans:
+            print(f"[info] 大問 {spans} は{a.size or a.min_size}ptでもB5の1面に収まらないため，"
+                  "見開き（2面）か，うらを白紙にした並びにした．文字はこれ以上小さくしない．", file=sys.stderr)
+        return
+
+    if layout == "b4-booklet":
         if over:
             sys.exit(f"[error] 大問 {[i + 1 for i in over]} が{a.size or a.min_size}ptでもB5の1面に収まらない．"
-                     "B4では並びが崩れるためPDFを作らない．文字はこれ以上小さくしない．"
-                     "A4にして片面印刷にするか，大問を分けるかを講師に相談すること（本文を減らす案は出さない）．")
+                     "中とじ冊子では並びが崩れるためPDFを作らない．文字はこれ以上小さくしない．"
+                     "B4（順番どおり，白紙を挟む）かA4にするか，大問を分けるかを講師に相談すること（本文を減らす案は出さない）．")
         sheets, n_pages = build_booklet(doc, a.out_pdf, font, base_dir, size, mode=layout)
-        how = ("B4横・両面印刷（短辺とじ）．印刷した紙を順に重ねて二つ折りにする" if layout == "b4-booklet"
-               else "B4横・片面印刷（両面にする場合は短辺とじ）．順に重ねて左上などをとじる")
+        how = "B4横・両面印刷（短辺とじ）．印刷した紙を順に重ねて二つ折りにする"
         report = {"output": a.out_pdf, "layout": layout, "font": font_path, "font_size_pt": size,
                   "sections": len(doc["sections"]), "logical_pages": n_pages,
                   "blank_pages": n_pages - len(doc["sections"]), "pdf_pages": sheets,
