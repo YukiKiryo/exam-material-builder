@@ -434,8 +434,8 @@ def _score_table(secs, start, s, font, width, use_no, total=None):
     def c(text):
         return Paragraph(esc(text), cs)
 
-    header = ["問題\n番号\n(配点)", "設問"] + (["解答\n番号"] if use_no else []) + ["正解", "配点", "正否", "得点"]
-    # 列の幅：中身がいちばん長いものに合わせ，余りは正解と得点（書き込む欄）に回す
+    header = ["問題\n番号\n(配点)", "設問"] + (["解答\n番号"] if use_no else []) + ["正解", "配点", "正否"]
+    # 列の幅：中身がいちばん長いものに合わせ，余りは正解と正否（書き込む欄）に回す
     def w(text):
         return max(pdfmetrics.stringWidth(x, font, s.size) for x in str(text).split("\n")) + 6
     cols = [[f"{section_label(x, i)}" for i, x in enumerate(secs, start)] + ["（000）"],
@@ -443,18 +443,18 @@ def _score_table(secs, start, s, font, width, use_no, total=None):
             + ["小計"]]
     if use_no:
         cols.append([b.get("answer_no", "") for x in secs for b in x.get("blocks", []) if b.get("type") == "answer"])
-    cols += [["000"], ["00＊"], ["○"], ["000"]]
+    cols += [["000"], ["00＊"], ["000"]]
     need = [max([w(h)] + [w(v) for v in vals]) for h, vals in zip(header, cols)]
     extra = width - sum(need)
     if extra >= 0:
         cw = need[:]
-        cw[-4] += extra * 0.6
+        cw[-3] += extra * 0.6
         cw[-1] += extra * 0.4
     else:
         cw = [x * width / sum(need) for x in need]
     rows = [[c(h) for h in header]]
     ncol = len(header)
-    i_pts = ncol - 3
+    i_pts = ncol - 2
     pad = s.size * 0.25
     style = [("GRID", (0, 0), (-1, -1), 0.5, colors.black),
              ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
@@ -478,19 +478,18 @@ def _score_table(secs, start, s, font, width, use_no, total=None):
             if b.get("order_free"):
                 order_free = True
             rows.append(["", c(b.get("number", ""))] + ([c(b.get("answer_no", ""))] if use_no else [])
-                        + [c(corr), c(pts), "", ""])
-        rows.append([""] + [c("小計")] + [""] * (i_pts - 2) + [c(_fmt_pts(sub)), "", ""])
+                        + [c(corr), c(pts), ""])
+        # 小計の行の正否の欄は空欄（大問ごとの小計点を書き込む）
+        rows.append([""] + [c("小計")] + [""] * (i_pts - 2) + [c(_fmt_pts(sub)), ""])
         last = len(rows) - 1
         rows[first][0] = c(f"{section_label(sec, i)}\n（{_fmt_pts(sub)}）")
         style += [("SPAN", (0, first), (0, last)),
                   ("SPAN", (1, last), (i_pts - 1, last)),
-                  ("BACKGROUND", (1, last), (i_pts, last), colors.HexColor("#F5F5F5")),
-                  ("BACKGROUND", (ncol - 2, last), (ncol - 2, last), colors.HexColor("#DDDDDD"))]
+                  ("BACKGROUND", (1, last), (i_pts, last), colors.HexColor("#F5F5F5"))]
     if total is not None:
-        rows.append([c("合計")] + [""] * (i_pts - 1) + [c(_fmt_pts(total)), "", ""])
+        rows.append([c("合計")] + [""] * (i_pts - 1) + [c(_fmt_pts(total)), ""])
         last = len(rows) - 1
         style += [("SPAN", (0, last), (i_pts - 1, last)),
-                  ("SPAN", (ncol - 2, last), (ncol - 1, last)),
                   ("BACKGROUND", (0, last), (i_pts, last), colors.HexColor("#F5F5F5")),
                   ("LINEABOVE", (0, last), (-1, last), 1.2, colors.black)]
     tbl = Table(rows, colWidths=cw, repeatRows=1)
@@ -513,8 +512,8 @@ def _score_notes(s, star, order_free):
 
 
 def score_table_flowables(doc, s, font, with_cover=False):
-    """解答・配点表（採点表）を作る．大問ごとに「設問・（解答番号）・正解・配点・正否・得点」を並べ，
-    大問ごとの小計と合計の欄を付ける．正否と得点の欄は空欄（採点するときに書き込む）．
+    """解答・配点表（採点表）を作る．大問ごとに「設問・（解答番号）・正解・配点・正否」を並べ，
+    大問ごとの小計と合計の行を付ける．正否の欄は空欄で，設問の行には○×，小計と合計の行には点数を書き込む．
     1ページに収まればそのまま，収まらなければ左右2列に分けて1ページに収める．それでも収まらなければ
     1列のままページをまたぐ．（Flowableのリスト，1ページに収まったか）を返す．"""
     total = check_score_doc(doc)

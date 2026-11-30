@@ -3,7 +3,7 @@ name: exam-material-builder
 description: 塾・学校の講師が，生徒の志望校や検定の過去問・公式サンプルの形式と難易度に合わせたオリジナルの対策問題集を作るとき，または学年・教科・単元名を指定してその範囲の演習プリントを作るときに使う．問題と解答・解説を別々のPDFにする．小中高・全科目対応．Use when a teacher asks for original practice problems, mock exams modeled on past entrance-exam or certification questions, or unit worksheets for a given grade, subject and curriculum unit, delivered as problem and answer PDFs.
 license: MIT
 metadata:
-  version: "1.9.0"
+  version: "1.9.1"
   language: ja
 ---
 
@@ -150,7 +150,7 @@ python scripts/validate_pdf.py 問題.pdf --expect-pages <ページ数> --render
 - 記述問題には **模範解答** と **採点の目安**（要素ごとの配点）を付ける．
 - 解説の言語は講師の指定に従う（指定がなければ日本語）．
 - 図を使った問題は，解説でも図を使う．解答JSONに `"figures_from": "問題.json"` を書き，問題の図を `extends` で呼び出して，補助線や答えの点などを書き足す（`references/json-format.md` の「解説で使い回す」）．
-- 解答・配点表を付ける場合は，解答JSONに `"score_table": true` と `"total_points"`（満点）を入れ，各解答に仕様書どおりの `points`（配点）を入れる．マークシート形式なら `answer_no`（解答番号），全部正解のときだけ点を与える設問は `all_or_nothing`，順序を問わない設問は `order_free` も入れる（`references/json-format.md` の「解答・配点表」）．1ページ目に，大問ごとの設問・正解・配点と，**正否・得点を書き込む空欄**，大問ごとの小計と合計の欄が入る．
+- 解答・配点表を付ける場合は，解答JSONに `"score_table": true` と `"total_points"`（満点）を入れ，各解答に仕様書どおりの `points`（配点）を入れる．マークシート形式なら `answer_no`（解答番号），全部正解のときだけ点を与える設問は `all_or_nothing`，順序を問わない設問は `order_free` も入れる（`references/json-format.md` の「解答・配点表」）．1ページ目に，大問ごとの設問・正解・配点と，**正否を書き込む空欄**（設問の行には○×，小計と合計の行には点数を書く），大問ごとの小計と合計の行が入る．
 - 解答をJSONにまとめ，「PDFの組み方」に従ってPDFを作る．**解答・解説は常にA4**（`--layout a4`）．
 
 #### 5-2 検品
