@@ -122,8 +122,9 @@
   "checks": [{"on_function": {"expr": "x**2-2*x-3", "points": ["V"]}}] }
 ```
 
-- `functions` の `expr` は x の式（`+ - * / **`，`sin cos tan exp log sqrt abs`，`pi e`）．`domain`（xの範囲），`style`，`label`，`label_x`（名前を置くx）も付けられる．範囲の外に出た部分は描かない．
-- `grid`（方眼），`grid_step`，`x_tick`・`y_tick`（目盛りの間隔．なければ自動），`ticks: false`（目盛りなし），`axes: false`（軸なし），`xlabel`・`ylabel`，`origin_label: false`（原点のOを出さない）．
+- `functions` の `expr` は x の式（`+ - * / **`，`sin cos tan exp log sqrt abs`，`pi e`）．`domain`（xの範囲），`style`，`label` も付けられる．範囲の外に出た部分は描かない．
+- **図の中に式を入れない**決まりにしている．`label`（グラフの名前．例：`"y＝x²"`）は，グラフが複数あるときだけ書く．書くと，そのグラフが図の枠から出る所のすぐ外（上・下・右・左）に自動で置かれる．置く辺を決めたいときは `"label_side": "right"` など．グラフが1つなら `label` は書かず，式は問題文に書く．
+- `grid`（方眼），`grid_step`，`x_tick`・`y_tick`（目盛りの間隔．なければ自動），`ticks: false`（目盛りと目盛りの数字なし．問題の図で答えが読み取れないようにするときに使う），`axes: false`（軸なし），`xlabel`・`ylabel`，`origin_label: false`（原点のOを出さない）．
 - 縦横の目盛りは同じ長さにする（関数の形が正しく見える）．縦横を別にしたいときは `"aspect": "auto"` と `height_mm`．
 - `points` の点には黒丸が付く（付けない点は `"hide_points": ["A"]`）．`draw` の部品も使える．
 

@@ -91,7 +91,8 @@
           "add_functions": [
             {
               "expr": "x+1",
-              "style": "dashed"
+              "style": "dashed",
+              "label": "y＝x＋1"
             }
           ],
           "add_points": {
@@ -116,11 +117,19 @@
                 ]
               }
             }
+          ],
+          "grid": true,
+          "ticks": "auto",
+          "functions": [
+            {
+              "expr": "x**2-2*x-3",
+              "label": "y＝x²－2x－3"
+            }
           ]
         },
         {
           "type": "text",
-          "text": "参考：図の破線は直線 y＝x＋1 で，放物線とは点P(－1, 0) と点R(4, 5) で交わる．"
+          "text": "参考：直線 y＝x＋1（破線）は，放物線と点P(－1, 0) と点R(4, 5) で交わる．"
         }
       ]
     },

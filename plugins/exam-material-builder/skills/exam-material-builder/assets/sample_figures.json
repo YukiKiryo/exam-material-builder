@@ -112,7 +112,7 @@
             -5,
             6
           ],
-          "grid": true,
+          "grid": false,
           "functions": [
             {
               "expr": "x**2-2*x-3"
@@ -148,7 +148,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "ticks": false
         },
         {
           "type": "question",

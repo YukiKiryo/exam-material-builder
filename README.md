@@ -302,7 +302,8 @@ AIはこの順番で進めます．
 
 | 版 | 主な変更 | ダウンロード |
 |---|---|---|
-| v1.9.3（最新） | 図の見本の大問2で，グラフの中に式（y＝… の文字）を入れないようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.3.zip) |
+| v1.10.0（最新） | 図の中に式を入れない決まりにした（複数のグラフがあるときだけ，図の外のそのグラフのそばに式を置く）．問題の図から答えが読み取れないかを確認するようにした（読み取りが主旨の問題は除く）．直方体の頂点BとHの名前の位置を直した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.0.zip) |
+| v1.9.3 | 図の見本の大問2で，グラフの中に式（y＝… の文字）を入れないようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.3.zip) |
 | v1.9.2 | 図から読み取る値（箱ひげ図の四分位数，度数など）が目盛りの上にあるかを調べるようにした．箱ひげ図・散布図に細かい目盛りと方眼を付けられるようにした．図の見本の大問4を，四分位数が読み取れる図に直した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.2.zip) |
 | v1.9.1 | 解答・配点表の「得点」の列をなくし，「正否」の列だけにした．小計と合計の行の「正否」の欄に点数を書き込めるようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.1.zip) |
 | v1.9.0 | 図（平面図形・関数のグラフ・数直線・統計のグラフ・立体）を描く `figure` ブロックを追加．図の条件チェック，解説での使い回し，問題冊子の先頭の注記 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.0.zip) |

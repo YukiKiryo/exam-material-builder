@@ -181,15 +181,17 @@ class Canvas2D:
 
     def __init__(self, xmin, xmax, ymin, ymax, width, height, pad, font, size):
         self.xmin, self.xmax, self.ymin, self.ymax = xmin, xmax, ymin, ymax
-        self.w, self.h, self.pad = width, height, pad
-        self.sx = (width - 2 * pad) / (xmax - xmin)
-        self.sy = (height - 2 * pad) / (ymax - ymin)
+        # pad は余白．数なら4辺同じ，(左, 右, 下, 上) なら辺ごと
+        pl, pr, pb, pt = pad if isinstance(pad, (tuple, list)) else (pad, pad, pad, pad)
+        self.w, self.h, self.pl, self.pb = width, height, pl, pb
+        self.sx = (width - pl - pr) / (xmax - xmin)
+        self.sy = (height - pb - pt) / (ymax - ymin)
         self.font, self.size = font, size
         self.items = []
         self.late = []  # 最後に描くもの（下地つきの文字．ほかの線の上に出す）
 
     def P(self, x, y):
-        return self.pad + (x - self.xmin) * self.sx, self.pad + (y - self.ymin) * self.sy
+        return self.pl + (x - self.xmin) * self.sx, self.pb + (y - self.ymin) * self.sy
 
     def line(self, a, b, style="solid", width=0.9, color=BLACK):
         (x1, y1), (x2, y2) = self.P(*a), self.P(*b)
@@ -522,18 +524,29 @@ def render_graph(spec, font, size, max_w, max_h):
     xr = [float(v) for v in spec.get("xrange", [-5, 5])]
     yr = [float(v) for v in spec.get("yrange", [-5, 5])]
     pad = size * 1.6
-    w = min(float(spec.get("width_mm", 70)) * mm, max_w)
+    # 曲線の名前（式）は図の中に入れず，曲線が図の枠から出る所のすぐ外に置く．そのぶんの余白を足す
+    labels = _function_label_spots(spec, xr, yr)
+    widths = [pdfmetrics.stringWidth(str(lb["text"]), font, size) for lb in labels]
+    extra = {"left": 0.0, "right": 0.0, "bottom": 0.0, "top": 0.0}
+    for lb, wt in zip(labels, widths):
+        if lb["side"] in ("left", "right"):
+            extra[lb["side"]] = max(extra[lb["side"]], wt + size * 0.6)
+        else:
+            extra[lb["side"]] += size * 1.3
+    pl, pr = pad + extra["left"], pad + extra["right"]
+    pb, pt = pad + extra["bottom"], pad + extra["top"]
+    w = min(float(spec.get("width_mm", 70)) * mm + extra["left"] + extra["right"], max_w)
     if spec.get("aspect") == "auto" or spec.get("height_mm"):
-        h = float(spec.get("height_mm", w / mm * 0.75)) * mm
+        h = float(spec.get("height_mm", (w - pl - pr) / mm * 0.75)) * mm + extra["bottom"] + extra["top"]
     else:
-        h = (w - 2 * pad) * (yr[1] - yr[0]) / (xr[1] - xr[0]) + 2 * pad
+        h = (w - pl - pr) * (yr[1] - yr[0]) / (xr[1] - xr[0]) + pb + pt
     if h > max_h:
         if spec.get("aspect") == "auto":
             h = max_h
         else:
-            w = (w - 2 * pad) * (max_h - 2 * pad) / (h - 2 * pad) + 2 * pad
+            w = (w - pl - pr) * (max_h - pb - pt) / (h - pb - pt) + pl + pr
             h = max_h
-    c = Canvas2D(xr[0], xr[1], yr[0], yr[1], w, h, pad, font, size)
+    c = Canvas2D(xr[0], xr[1], yr[0], yr[1], w, h, (pl, pr, pb, pt), font, size)
     pts = {k: [float(v) for v in p] for k, p in spec.get("points", {}).items()}
     # 方眼
     if spec.get("grid"):
@@ -596,8 +609,8 @@ def render_graph(spec, font, size, max_w, max_h):
                 seg = []
         if len(seg) > 1:
             c.poly(seg, False, fn.get("style", "solid"), float(fn.get("width", 1.1)))
-        if fn.get("label"):
-            _function_label(c, f, fn, a, b, yr)
+
+    _draw_function_labels(c, labels, widths, xr, yr)
     center = [(xr[0] + xr[1]) / 2, (yr[0] + yr[1]) / 2]
     draw_items(c, pts, spec.get("draw", []), center)
     for n, p in pts.items():
@@ -611,37 +624,75 @@ def render_graph(spec, font, size, max_w, max_h):
     return c.drawing()
 
 
-def _function_label(c, f, fn, a, b, yr):
-    """曲線の名前（y＝… など）を，曲線の右端に近く，図の上の端（軸の名前がある所）を避けた位置に置く．
-    右に入りきらなければ曲線の左側に置く．label_x を書けばその x の位置に置く．"""
-    size = c.size
-    top = yr[0] + (yr[1] - yr[0]) * 0.8
-    lx = None
-    if "label_x" in fn:
-        lx = float(fn["label_x"])
-    else:
-        n = 200
+def _function_label_spots(spec, xr, yr):
+    """曲線の名前（label）を置く場所を決める．曲線が図の枠から出る所（定義域の右端に近い方）を探し，
+    その辺（上・下・右・左）と位置を返す．名前は図の枠の外に置く（図の中に式を入れない）．"""
+    out = []
+    for fn in spec.get("functions", []):
+        if not fn.get("label"):
+            continue
+        f = compile_expr(fn["expr"])
+        a, b = [float(v) for v in fn.get("domain", xr)]
+        n = 400
+        last = None
         for k in range(n, -1, -1):
             x = a + (b - a) * k / n
             try:
                 y = f(x)
             except (ValueError, ZeroDivisionError, OverflowError):
                 continue
-            if isinstance(y, (int, float)) and math.isfinite(y) and yr[0] <= y <= top:
-                lx = x
+            if isinstance(y, (int, float)) and math.isfinite(y) and yr[0] - 1e-9 <= y <= yr[1] + 1e-9:
+                last = (x, y)
                 break
-    if lx is None:
-        return
-    try:
-        ly = _clamp(f(lx), yr)
-    except (ValueError, ZeroDivisionError, OverflowError):
-        return
-    x, y = c.P(lx, ly)
-    wt = c.width_of(fn["label"])
-    if x + size * 0.5 + wt <= c.w:
-        c.text_bg(x + size * 0.5, y, fn["label"], "start")
-    else:
-        c.text_bg(x - size * 0.5, y, fn["label"], "end")
+        if last is None:
+            continue
+        x, y = last
+        ys, xs = yr[1] - yr[0], xr[1] - xr[0]
+        if "label_side" in fn:
+            side = fn["label_side"]
+        elif x >= xr[1] - xs * 0.03:
+            side = "right"  # 右の端（右上・右下の角も）から出る曲線は右に置く
+        elif y >= yr[1] - ys * 0.03:
+            side = "top"
+        elif y <= yr[0] + ys * 0.03:
+            side = "bottom"
+        elif x <= xr[0] + xs * 0.03:
+            side = "left"
+        else:
+            side = "right"
+        out.append({"text": fn["label"], "side": side, "x": x, "y": y})
+    return out
+
+
+def _draw_function_labels(c, labels, widths, xr, yr):
+    """曲線の名前を図の枠の外に置く．上・下に置く名前が重なるときは段を分ける．"""
+    size = c.size
+    rows = {"top": [], "bottom": []}
+    for lb, wt in zip(labels, widths):
+        px, py = c.P(lb["x"], lb["y"])
+        if lb["side"] in ("top", "bottom"):
+            row = 0
+            while any(abs(px - qx) < (wt + qw) / 2 + size * 0.5 for qx, qw, r in rows[lb["side"]] if r == row):
+                row += 1
+            rows[lb["side"]].append((px, wt, row))
+            if lb["side"] == "top":
+                _, by = c.P(xr[0], yr[1])
+                ty = by + size * (0.9 + 1.3 * row)
+            else:
+                _, by = c.P(xr[0], yr[0])
+                ty = by - size * (0.9 + 1.3 * row)
+            tx = min(max(px, wt / 2), c.w - wt / 2)
+            c.late.append(String(tx, ty - size * 0.35, str(lb["text"]), fontName=c.font, fontSize=size,
+                                 textAnchor="middle"))
+        else:
+            if lb["side"] == "right":
+                bx, _ = c.P(xr[1], 0)
+                tx, anchor = bx + size * 0.4, "start"
+            else:
+                bx, _ = c.P(xr[0], 0)
+                tx, anchor = bx - size * 0.4, "end"
+            c.late.append(String(tx, py - size * 0.35, str(lb["text"]), fontName=c.font, fontSize=size,
+                                 textAnchor=anchor))
 
 
 def _clamp(v, r):
@@ -996,6 +1047,12 @@ def render_solid(spec, font, size, max_w, max_h):
     extra = spec.get("draw", [])
     center = [(x0 + x1) / 2, (y0 + y1) / 2]
     draw_items(c, pts2, extra, center)
+    if shape == "cuboid":
+        # 直方体の内側にくる頂点（手前の上の右 B と，奥の下の左 H）は，名前が辺に寄りすぎないよう
+        # B は右下，H は左上に置く（label_pos で変えられる）
+        names = spec.get("labels") or list("ABCDEFGH")
+        spec = dict(spec)
+        spec["label_pos"] = dict({names[1]: "se", names[7]: "nw"}, **spec.get("label_pos", {}))
     _labels(c, pts2, spec, center, neighbors(pts2, extra, edges.keys()))
     return c.drawing()
 
