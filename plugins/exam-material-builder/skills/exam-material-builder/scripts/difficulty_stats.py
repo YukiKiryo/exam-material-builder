@@ -42,6 +42,7 @@ import argparse
 import json
 import re
 import sys
+sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 
 # ---------------------------------------------------------------- 文字列の取り出し
 
@@ -201,7 +202,7 @@ def metrics(subject, d):
         put("小問の数" if subject == "math" else "設問数", len(qs), "volume")
         put("問題文の字数", stem_chars, "volume")
         if subject == "math":
-            ops = len(re.findall(r"√|∫|Σ|∑|lim|log|sin|cos|tan|π|[²³⁴ⁿ]|\^|/|分の|≦|≧|≤|≥", stem))
+            ops = len(re.findall(r"√|∫|Σ|∑|lim|log|sin|cos|tan|π|[²³⁴ⁿ]|\^|/|／|分の|≦|≧|≤|≥", stem))
             bignum = len(re.findall(r"\d{3,}", stem))
             put("小問1つあたりの式の複雑さ", (ops + bignum) / nq, "difficulty")
         else:
@@ -269,6 +270,20 @@ def cmd_profile(a):
     print(text)
 
 
+def _plain(v):
+    try:
+        import mathrender
+    except ImportError:
+        return v
+    if isinstance(v, str):
+        return mathrender.plain_text(v)
+    if isinstance(v, dict):
+        return {k: _plain(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_plain(x) for x in v]
+    return v
+
+
 def cmd_compare(a):
     with open(a.profile, encoding="utf-8") as f:
         prof = json.load(f)
@@ -278,6 +293,8 @@ def cmd_compare(a):
     if a.answers:
         with open(a.answers, encoding="utf-8") as f:
             ans = json.load(f)
+    # $…$ の数式は √ や ／ を使った文字に直してから測る（本番の問題のテキストと同じ形にそろえる）
+    doc, ans = _plain(doc), _plain(ans)
     secs = doc.get("sections", [])
     idxs = [a.section] if a.section else list(range(1, len(secs) + 1))
     shift = {"same": 0.0, "easier": -a.shift, "harder": a.shift}[a.target]

@@ -37,6 +37,7 @@
 
 JSONの書式は references/json-format.md を参照．
 必要なライブラリ: reportlab（ChatGPT・Claude・Geminiのコード実行環境には標準で入っている）．
+数式（$…$）を組むには typst（pip install typst）．なければ数式を簡易表示にして組む（mathrender.py）．
 """
 import argparse
 import glob
@@ -59,12 +60,23 @@ from reportlab.platypus import paragraph as rl_paragraph
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figures  # noqa: E402  図（figure ブロック）を描く
+import mathrender  # noqa: E402  数式（$…$）・解答の枠（［ア］）をTypstで組む
 
 # ---- 禁則処理：行頭に来てはいけない文字を追加（全角の，．？！なども含める） ----
 _EXTRA_CANNOT_START = "，．、。？！：；）〉》」』】〕］｝〟’”ー～…‥・"
 textsplit.ALL_CANNOT_START = textsplit.ALL_CANNOT_START + "".join(
     c for c in _EXTRA_CANNOT_START if c not in textsplit.ALL_CANNOT_START)
-rl_paragraph.ALL_CANNOT_START = textsplit.ALL_CANNOT_START
+
+
+class _CannotStart(str):
+    """行頭禁則の文字の集合．数式などの画像（文字が空）は禁則にしない（右の余白へはみ出さないように）．"""
+    def __contains__(self, x):
+        return bool(x) and str.__contains__(self, x)
+
+
+rl_paragraph.ALL_CANNOT_START = _CannotStart(textsplit.ALL_CANNOT_START)
+# 画像（数式など）で行が折り返されるとき，ReportLabが空の文字に ord() を使って止まるのを防ぐ
+rl_paragraph.ord = lambda c: 0x3000 if not c else ord(c)
 
 # 判型ごとの「1ページ（1面）」の大きさと余白．configure_layout() で切り替える
 LAYOUTS = {
@@ -143,12 +155,59 @@ def is_mostly_latin(text):
     return len(letters) > 0 and not cjk
 
 
+MATH = None          # mathrender.Renderer（main で作る）．None なら数式を簡易表示にする
+MATH_SIZE = 12.0     # 数式の画像を合わせる文字の大きさ（Styles を作るたびに本文の大きさにする）
+BLANK_BOX = True     # ［ア］を枠付きにする（JSONの "blank_box": false で止める）
+FONT_CHARS = None    # 本文フォントにある文字の集合（ない文字はTypstで組む）
+MATH_ERRORS = []
+_MATH_RE = re.compile(r"(?<!\\)\$(.+?)(?<!\\)\$", re.S)
+
+
+def _img_tag(res, scale=1.0):
+    path, w, h, d = res
+    k = MATH_SIZE * scale / mathrender.REF_PT
+    return (f'<img src="{path}" width="{w * k:.2f}" height="{h * k:.2f}" '
+            f'valign="{-d * k:.2f}"/>')
+
+
+def _special(text):
+    """数式・解答の枠・フォントにない文字を画像のタグに置き換えるための（目印入りの文字列，タグの一覧）．"""
+    tags = []
+
+    def keep(tag):
+        tags.append(tag)
+        return f"\x00{len(tags) - 1}\x00"
+
+    def math(m):
+        src = m.group(1)
+        if MATH and MATH.available:
+            try:
+                return keep(_img_tag(MATH.math(src)))
+            except mathrender.MathError as e:
+                MATH_ERRORS.append(str(e))
+        return mathrender.latex_to_plain(src)
+
+    t = _MATH_RE.sub(math, str(text)).replace("\\$", "$")
+    if MATH and MATH.available:
+        if BLANK_BOX:
+            t = mathrender.BLANK_RE.sub(lambda m: keep(_img_tag(MATH.blank(m.group(1)))), t)
+        if FONT_CHARS is not None:
+            # ⓪ がないフォントでは，①② なども同じ見た目にそろえるため丸数字をすべてTypstで組む
+            circled = "⓪①②③④⑤⑥⑦⑧⑨⑩" if ord("⓪") not in FONT_CHARS else ""
+            t = "".join(keep(_img_tag(MATH.char(c))) if (c in circled or (ord(c) > 127 and ord(c) not in FONT_CHARS
+                                                                          and c not in "\x00\n")) else c for c in t)
+    return t, tags
+
+
 def esc(text):
-    """ReportLabのマークアップ用にエスケープし，改行を<br/>に変える．**太字** と __下線__ に対応する．"""
-    t = (str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+    """ReportLabのマークアップ用にエスケープし，改行を<br/>に変える．**太字** と __下線__ に対応する．
+    $…$ の数式，［ア］の解答の枠，フォントにない文字は，Typstで組んだ画像にする．"""
+    t, tags = _special(text)
+    t = (t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
     t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
     t = re.sub(r"__(.+?)__", r"<u>\1</u>", t)
-    return t.replace("\n", "<br/>")
+    t = t.replace("\n", "<br/>")
+    return re.sub("\x00(\\d+)\x00", lambda m: tags[int(m.group(1))], t)
 
 
 def _plain_to_markup_pos(markup, plain_idx):
@@ -169,6 +228,38 @@ def _plain_to_markup_pos(markup, plain_idx):
 
 
 def P(markup, style, width):
+    """禁則処理を補強し，背の高い数式（分数など）が前後の行と重ならないようにしたParagraphを作る．"""
+    if "<img" not in markup:
+        return _P(markup, style, width)
+    fs = style.fontSize
+    st = ParagraphStyle(style.name + "_m", parent=style, autoLeading="off")
+    p = _P(markup, st, width)
+    lines = getattr(getattr(p, "blPara", None), "lines", None)
+    if not lines:
+        return p
+    # 行ごとに，ベースラインから上の高さと下の深さ（文字だけの行は文字の大きさ）を求める
+    ups, downs = [], []
+    for ln in lines:
+        up, down = fs * 0.9, fs * 0.25
+        for w in getattr(ln, "words", []):
+            cb = getattr(w, "cbDefn", None)
+            if cb is not None and getattr(cb, "kind", "") == "img":
+                v = float(getattr(cb, "valign", 0) or 0) if not isinstance(getattr(cb, "valign", 0), str) else 0.0
+                up = max(up, float(cb.height) + v)
+                down = max(down, -v)
+        ups.append(up)
+        downs.append(down)
+    # ReportLabは1行目のベースラインを段落の上端から文字の大きさぶん下に置き，以降は行の間隔（leading）ずつ下げる．
+    # 隣り合う行の数式が重ならない行の間隔にし，1行目の上と最後の行の下にはみ出す分だけ余白を足す
+    leading = max([style.leading] + [downs[i] + ups[i + 1] + fs * 0.5 for i in range(len(lines) - 1)])
+    top = max(0.0, ups[0] - fs + 1.0)
+    bottom = max(0.0, downs[-1] - (leading - fs) + 1.0)
+    st2 = ParagraphStyle(style.name + "_m2", parent=st, leading=leading,
+                         spaceBefore=style.spaceBefore + top, spaceAfter=style.spaceAfter + bottom)
+    return _P(markup, st2, width)
+
+
+def _P(markup, style, width):
     """禁則処理を補強したParagraphを作る．
     ReportLabは行頭禁則文字を1文字しかぶら下げないため，「」．」のように2文字続くと
     行頭に句読点が来る．その場合は手前で改行を入れて組み直す．"""
@@ -204,9 +295,11 @@ class Styles:
     def __init__(self, font, size):
         lead = size * 1.6
         self.size = size
+        global MATH_SIZE
+        MATH_SIZE = size
 
         def st(name, **kw):
-            base = dict(fontName=font, fontSize=size, leading=lead, wordWrap="CJK")
+            base = dict(fontName=font, fontSize=size, leading=lead, wordWrap="CJK", autoLeading="max")
             base.update(kw)
             return ParagraphStyle(name, **base)
 
@@ -214,7 +307,7 @@ class Styles:
         self.subtitle = st("subtitle", fontSize=size * 1.05, leading=size * 1.6, alignment=TA_CENTER)
         self.heading = st("heading", fontSize=size * 1.2, leading=size * 1.8, spaceAfter=size * 0.4)
         self.body = st("body")
-        en = dict(fontName=LATIN_FONT, fontSize=size, wordWrap=None, leading=size * 1.6)
+        en = dict(fontName=LATIN_FONT, fontSize=size, wordWrap=None, leading=size * 1.6, autoLeading="max")
         self.font = font
         self.body_en = st("body_en", **en)
         self.indent = st("indent", leftIndent=size * 2.2, firstLineIndent=-size * 2.2)
@@ -244,6 +337,12 @@ def block_flowables(block, s, font, base_dir):
         out.append(P(esc(txt), s.pick("body", txt), FRAME_INNER_W))
     elif t == "note":
         out.append(P(esc(block["text"]), s.note, FRAME_INNER_W))
+    elif t == "choices":
+        # 解答群（⓪ …，① … のように番号から始める選択肢の一覧）．設問に付けない選択肢に使う
+        if block.get("title"):
+            out.append(P(esc(block["title"]), s.body, FRAME_INNER_W))
+        for c in block.get("items", []):
+            out.append(P(esc(c), s.pick("choice", c), FRAME_INNER_W))
     elif t == "passage":
         txt = block["text"]
         paras = [p for p in txt.split("\n\n")]
@@ -340,6 +439,9 @@ def section_groups(sec, s, font, base_dir):
                 groups[-1][-2:-2] = fl
             else:
                 groups[-1] += fl
+        elif b.get("type") == "choices" and groups:
+            # 解答群は直前の設問と同じページ（面）に置く
+            groups[-1] += fl
         else:
             groups.append(fl)
             prev = b
@@ -429,15 +531,21 @@ def _score_table(secs, start, s, font, width, use_no, total=None):
     （Table，＊を使ったか，順不同を使ったか）を返す．"""
     star = order_free = False
     cs = ParagraphStyle("score_c", fontName=font, fontSize=s.size, leading=s.size * 1.25,
-                        alignment=TA_CENTER, wordWrap="CJK")
+                        alignment=TA_CENTER, wordWrap="CJK", autoLeading="max")
 
     def c(text):
-        return Paragraph(esc(text), cs)
+        m = esc(text)
+        if "<img" in m:
+            # 分数などの背の高い数式がセルの枠に重ならないよう，上下に余白を足す
+            p = P(m, cs, width * 0.4)
+            inner = ParagraphStyle(cs.name + "_i", parent=p.style, spaceBefore=0, spaceAfter=0)
+            return [Spacer(1, p.style.spaceBefore), Paragraph(m, inner), Spacer(1, p.style.spaceAfter)]
+        return Paragraph(m, cs)
 
     header = ["問題\n番号\n(配点)", "設問"] + (["解答\n番号"] if use_no else []) + ["正解", "配点", "正否"]
     # 列の幅：中身がいちばん長いものに合わせ，余りは正解と正否（書き込む欄）に回す
     def w(text):
-        return max(pdfmetrics.stringWidth(x, font, s.size) for x in str(text).split("\n")) + 6
+        return max(pdfmetrics.stringWidth(mathrender.plain_text(x), font, s.size) for x in str(text).split("\n")) + 6
     cols = [[f"{section_label(x, i)}" for i, x in enumerate(secs, start)] + ["（000）"],
             [b.get("number", "") for x in secs for b in x.get("blocks", []) if b.get("type") == "answer"]
             + ["小計"]]
@@ -469,7 +577,7 @@ def _score_table(secs, start, s, font, width, use_no, total=None):
         first = len(rows)
         for b in ans:
             corr = str(b.get("table_correct", b.get("correct", "")))
-            if len(corr) > LONG_CORRECT:
+            if len(mathrender.plain_text(corr)) > LONG_CORRECT:
                 corr = "解説参照"
             pts = _fmt_pts(float(b["points"]))
             if b.get("all_or_nothing"):
@@ -918,6 +1026,73 @@ def load_figures(doc, base_dir):
     return {"figures": len(blocks), "figure_checks": n_checks}
 
 
+def setup_math(doc, font, font_path):
+    """数式（$…$）・解答の枠・フォントにない文字を組む準備をする．"""
+    global MATH, BLANK_BOX, FONT_CHARS
+    BLANK_BOX = doc.get("blank_box", True) is not False
+    family = None
+    try:
+        f = pdfmetrics.getFont(font)
+        FONT_CHARS = set(f.face.charToGlyph.keys())
+        family = getattr(f.face, "familyName", None)
+        if isinstance(family, bytes):
+            family = family.decode("utf-8", "ignore")
+    except Exception:
+        FONT_CHARS = None
+    MATH = mathrender.Renderer(font_path if font_path != "builtin-cid" else None, family)
+    # 先にすべての数式・枠・文字を集めてまとめて組む．組めない数式があればPDFを作る前に止める
+    bodies = []
+
+    def collect(text):
+        for m in _MATH_RE.finditer(text):
+            try:
+                bodies.append(MATH.math_body(m.group(1)))
+            except mathrender.MathError as e:
+                MATH_ERRORS.append(str(e))
+        rest = _MATH_RE.sub("", text)
+        if BLANK_BOX:
+            bodies.extend(MATH.blank_body(b) for b in mathrender.BLANK_RE.findall(rest))
+        if FONT_CHARS is not None:
+            circled = "⓪①②③④⑤⑥⑦⑧⑨⑩" if ord("⓪") not in FONT_CHARS else ""
+            bodies.extend(MATH.char_body(c) for c in rest
+                          if c in circled or (ord(c) > 127 and ord(c) not in FONT_CHARS and c != "\n"))
+
+    def walk(v):
+        if isinstance(v, str):
+            collect(v)
+        elif isinstance(v, dict):
+            for x in v.values():
+                walk(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+    walk(doc.get("sections", []))
+    walk([doc.get("title", ""), doc.get("subtitle", ""), doc.get("score_table_title", "")])
+    if MATH.available and not MATH_ERRORS:
+        MATH.prefetch(bodies)
+        for b in dict.fromkeys(bodies):
+            try:
+                MATH._compile(b)
+            except mathrender.MathError as e:
+                MATH_ERRORS.append(str(e))
+    if MATH_ERRORS:
+        sys.exit("[error] 数式を組めなかった．JSONの $…$ を直すこと：\n" + "\n".join(sorted(set(MATH_ERRORS))))
+
+
+def math_report():
+    """結果の報告に入れる数式の情報．使えない数式があればPDFを作らずに止める．"""
+    if MATH_ERRORS:
+        errs = sorted(set(MATH_ERRORS))
+        sys.exit("[error] 数式を組めなかった．JSONの $…$ を直すこと：\n" + "\n".join(errs))
+    if not MATH or not MATH.used and MATH.available:
+        return {}
+    if not MATH.available:
+        print("[warn] Typst（pip install typst）が使えないため，数式を √ や ／ を使った簡易表示にした．"
+              "講師への報告に「数式は簡易表示」と書くこと．", file=sys.stderr)
+        return {"math": "fallback"}
+    return {"math": MATH.mode, "math_images": MATH.used}
+
+
 def main():
     ap = argparse.ArgumentParser(description="教材JSONからPDFを作る")
     ap.add_argument("json_path")
@@ -941,6 +1116,7 @@ def main():
     layout = a.layout or doc.get("layout", "a4")
     configure_layout(layout)
     font, font_path = register_font(a.font)
+    setup_math(doc, font, font_path)
     if doc.get("score_table") and layout != "a4":
         sys.exit("[error] score_table（解答・配点表）は解答・解説用なのでA4（--layout a4）でだけ使える．")
     page_break = doc.get("page_break", "section")
@@ -961,6 +1137,7 @@ def main():
             rep["score_table"] = score_report(doc, size, font)
         if fig_report["figures"]:
             rep.update(fig_report)
+        rep.update(math_report())
         print(json.dumps(rep, ensure_ascii=False))
         warn_spans(spans, size)
         return
@@ -979,6 +1156,7 @@ def main():
                   "duplex_ok": True, "print": how}
         if fig_report["figures"]:
             report.update(fig_report)
+        report.update(math_report())
         print(json.dumps(report, ensure_ascii=False))
         if spans:
             print(f"[info] 大問 {spans} は{a.size or a.min_size}ptでもB5の1面に収まらないため，"
@@ -998,6 +1176,7 @@ def main():
                   "sections_over_one_page": [], "duplex_ok": True, "print": how}
         if fig_report["figures"]:
             report.update(fig_report)
+        report.update(math_report())
         print(json.dumps(report, ensure_ascii=False))
         return
 
@@ -1010,6 +1189,7 @@ def main():
         report["score_table"] = score_report(doc, size, font)
     if fig_report["figures"]:
         report.update(fig_report)
+    report.update(math_report())
     print(json.dumps(report, ensure_ascii=False))
     warn_spans(spans, a.size or a.min_size)
 

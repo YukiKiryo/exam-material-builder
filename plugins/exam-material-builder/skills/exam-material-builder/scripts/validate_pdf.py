@@ -10,7 +10,8 @@
   * 各ページに文字があるか，期待する文字列（見出しなど）が含まれるか
   * 文字がページの端に近すぎないか（はみ出しの疑い）
   * 本文の文字の大きさが全ページで共通か
-  * 行頭に句読点・閉じ括弧が来ていないか（禁則）
+  * 行頭に句読点・閉じ括弧が来ていないか（禁則．数式などの画像の直後の文字は行頭とみなさない）
+  * 数式などの画像がページの端からはみ出していないか
   * 文字化け（U+FFFD）がないか
   * 横長のページ（B4冊子）は左右の2面に分けて，それぞれ同じことを調べる
   * --render-dir を指定すると，各ページのPNGと一覧画像（contact_sheet.png）を書き出す
@@ -106,8 +107,18 @@ def main():
                 # ページ番号・フッター（下端から45pt以内）は本文の大きさに数えない
                 page_sizes.update(round(c["size"], 1) for c in reg.chars
                                   if c["text"].strip() and c["bottom"] < page.height - FOOTER_ZONE_PT)
+                # 数式などの画像（Typstで組んだもの）：はみ出しを調べ，行頭禁則の判定にも使う
+                imgs = [im for im in reg.images if im["width"] < (x1 - x0) * 0.9 and im["height"] < 120]
+                over = [im for im in imgs if im["x0"] < x0 + a.edge_pt or im["x1"] > x1 - a.edge_pt]
+                if over:
+                    problems.append(f"{where}: 端から{a.edge_pt}pt以内に数式などの画像が{len(over)}個ある（はみ出しの疑い）")
                 for line in reg.extract_text_lines():
                     t = line["text"].lstrip()
+                    first = next((c for c in line.get("chars", []) if c["text"].strip()), None)
+                    # 行の最初の文字の左に，同じ行の画像（数式・解答の枠）があれば，その文字は行頭ではない
+                    if first and any(im["x1"] <= first["x0"] + 1 and im["top"] < first["bottom"]
+                                     and im["bottom"] > first["top"] for im in imgs):
+                        continue
                     if t and t[0] in CANNOT_START:
                         problems.append(f"{where}: 行頭に「{t[0]}」がある：{t[:30]}")
             if page_sizes:

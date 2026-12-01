@@ -10,6 +10,7 @@
 - **3つのAIで使える**：Claude，ChatGPT，Gemini（共通規格の SKILL.md 形式）
 - **本番形式に合わせる**：設問形式・設問数・本文量・試験時間を調べてからそろえる
 - **図を描ける**：平面図形，関数のグラフ・座標平面，数直線，統計のグラフ（棒グラフ・ヒストグラム・箱ひげ図・散布図），立体の見取図を，問題文の下に描く．図が問題文の条件（長さ・角度・グラフ上の点など）と合うかを自動で確かめ，解説では同じ図に補助線などを書き足して使える．図のある問題冊子の先頭には「図は必ずしも正確ではない」の注記が入る
+- **数式をきれいに組める**：分数は縦の分数，根号は線が中身の上まで伸びる形で，教科書と同じように組む（AIがLaTeXの書き方で書き，Typstで組む）．共通テストのような空欄［ア］［イウ］は自動で枠付きの □ア□イ になり，分数や根号の中にも入れられる．解答群の ⓪〜③ も使える．Typstが入れられない環境でも止まらず，√ や ／ を使った簡易表示で組む
 - **難易度を数値で合わせる**：本番の問題PDFが公開されていれば実際に読み，文の長さ・語彙・式の複雑さ・解答の段数などを測って，作った問題が本番の範囲に入るよう自動で直す（全科目．比べた結果は報告に表で出る）
 - **過去問を写さない**：過去問は形式と傾向の資料として使い，問題は新しく作る
 - **見やすいPDF**：大問1つを1ページに収め，文字の大きさを全ページでそろえる．両面印刷しても問題の途中でページをめくらずに解けるようにする（収まらないときは文字を小さくしすぎず，A4なら片面印刷をすすめ，B4順番どおりなら白紙の面を挟んで自動で対応する）
@@ -307,7 +308,8 @@ AIはこの順番で進めます．
 
 | 版 | 主な変更 | Gemini用 | Claude用 |
 |---|---|---|---|
-| v1.10.5（最新） | 直方体の頂点Hの名前をさらに2pt左に移した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.5-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.5.zip) |
+| v1.11.0（最新） | 数式に対応した．文中の `$…$` をLaTeXの書き方で書くとTypstで組む（縦の分数・根号など）．空欄［ア］を枠付きの □ア にする．本文のフォントにない文字（⓪ など）も組めるようにした．解答群の `choices` ブロックを追加．背の高い数式の行が重ならないよう行の間隔を自動で調整．PDFの検証で数式の画像を考えに入れるようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.11.0-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.11.0.zip) |
+| v1.10.5 | 直方体の頂点Hの名前をさらに2pt左に移した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.5-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.5.zip) |
 | v1.10.4 | 直方体の頂点Hの名前をさらに1pt左に移した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.4-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.4.zip) |
 | v1.10.3 | 直方体の頂点Hの名前をさらに1pt左に移した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.3-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.3.zip) |
 | v1.10.2 | 直方体の頂点Bの名前を5pt下に，Hの名前を2pt左に移した．点の名前を pt 単位で微調整できる label_offset を追加 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.2-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.2.zip) |
@@ -354,6 +356,7 @@ AIはこの順番で進めます．
         │   ├── check_pair.py             # 問題と解答の対応チェック
         │   ├── difficulty_stats.py       # 本番と作った問題の難易度を数値で比べる
         │   ├── figures.py                # 図を描く（build_pdf.py から使う）
+        │   ├── mathrender.py             # 数式（$…$）・解答の枠をTypstで組む（build_pdf.py から使う）
         │   └── validate_pdf.py           # PDFの検証と確認用画像の作成
         ├── references/                   # ヒアリング項目，仕様書の雛形，科目別の注意，JSON書式，確認リスト，難易度の測り方
         └── assets/                       # 見本のJSON（図の見本は sample_figures.json）
@@ -362,7 +365,7 @@ AIはこの順番で進めます．
 自分のPCで動かす場合（Python 3.9以上）：
 
 ```bash
-pip install reportlab pdfplumber pypdfium2
+pip install reportlab pdfplumber pypdfium2 typst
 cd plugins/exam-material-builder/skills/exam-material-builder
 python scripts/build_pdf.py assets/sample_problem.json 問題.pdf
 ```

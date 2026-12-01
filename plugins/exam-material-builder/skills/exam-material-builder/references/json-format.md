@@ -22,6 +22,7 @@
 | footer | | 各ページ右下の文字（塾名など） |
 | title_on_first_page | | false で題名を出さない（既定 true） |
 | layout | | 判型．`a4`（A4に1ページずつ，既定），`b4-2up`（B4横にB5を2面，順番どおり），`b4-booklet`（B4横にB5を2面，中とじ冊子）．`--layout` を指定するとそちらが優先 |
+| blank_box | | false で ［ア］ を枠付きにしない（既定は枠付き．数式の「解答の枠」を参照） |
 | page_break | | `section`（大問ごとに改ページ，既定）または `none`（大問を続けて詰める．A4のみ．単元モードの既定．ページをまたぐ大問はその前で改ページし，それでも収まらない大問だけ設問の切れ目でページをまたぐ） |
 | font_size | | `page_break: none` のときの文字の大きさ（既定12） |
 | name_field | | true で題名の下に「　年　組　番　名前＿＿」の欄を入れる．文字列を入れるとその文言にする（例：小学生向けに "　ねん　くみ　なまえ＿＿＿"） |
@@ -49,10 +50,29 @@
 | passage | text, title | 枠で囲んだ本文．空行（`\n\n`）で段落を分ける |
 | question | number, text, choices, answer_lines, topic, level | 設問．choices は選択肢の配列，answer_lines は解答欄の行数．topic は学習項目，level は難易度（単元モードでは必須） |
 | answer | number, correct, text, points | 解答・解説．correct が正答，text が解説，points が配点（採点表を作るとき必須） |
+| choices | items, title | 解答群（⓪ …，① … のように番号から始まる選択肢の一覧）．設問に付かない選択肢（複数の空欄で共通の解答群など）に使う．title は一覧の前の1行（例：「［カ］，［キ］の解答群」）．直前の設問と同じページ（面）に置かれる |
 | table | rows, header, col_widths_ratio | 表．rows は2次元配列，header=true で1行目に色を付ける |
 | figure | kind，id ほか | 図（平面図形・関数のグラフ・数直線・統計のグラフ・立体）．下の「図（figure）」を参照 |
 | image | path, width_mm | 画像．path はJSONファイルからの相対パス．`figure` で描けない図に使う |
 | space | lines | 空白（行数） |
+
+## 数式
+
+文中の `$…$` の部分を数式として組む（`text`，`question`，`answer`，選択肢，表のセル，`correct` など，文字を書くところならどこでも使える）．書き方はLaTeXと同じ．Typst（`pip install typst`）で組んだ画像を文中に入れるので，縦の分数，根号の線，累乗などが教科書と同じ形になる．
+
+```json
+{ "type": "question", "number": "(1)", "text": "外接円の半径は $\\dfrac{［ス］\\sqrt{［セ］}}{［ソ］}$ である．" }
+```
+
+- **使える命令**：`\frac` `\dfrac`（分数），`\sqrt{x}` `\sqrt[3]{x}`（根号），`^` `_`（累乗・添え字．2文字以上は `x^{10}` のように `{ }` で囲む），`\times` `\div` `\cdot` `\pm`，`\le` `\leqq` `\ge` `\geqq`（≦ ≧ になる），`\ne` `\fallingdotseq` `\equiv`，`\angle` `\triangle` `\perp` `\parallel`，`^\circ`（度），`\in` `\subset` `\cap` `\cup` `\emptyset`，`\Rightarrow` `\Leftrightarrow`，`\sin` `\cos` `\tan` `\log`，ギリシャ文字（`\alpha` `\theta` `\pi` など），`\overline{AB}` `\vec{a}`，`\left( … \right)`，`\text{…}` `\mathrm{…}`，`{}_n\mathrm{C}_r`，`\binom{n}{r}`．使えない命令があると，`build_pdf.py` がPDFを作る前に止まって数式を示すので，書き直す．
+- **JSONの中の書き方**：JSONの文字列では `\` を2つ重ねて書く（`\dfrac` → `"$\\dfrac{1}{2}$"`）．
+- **文字の扱い**：小文字（変数）は斜体，大文字（点の名前 A，B など）は立体で組む．数式の中に日本語を書いてもよい．
+- **解答の枠**：［ア］［イウ］のように，カタカナだけを全角の角かっこで囲むと，数式の中でも外でも1文字ずつ枠の付いた □ア□イ になる（共通テストの形）．分数や根号の中にも書ける（`$\dfrac{［ア］}{［イ］}$`）．枠を付けたくないときはJSONの全体に `"blank_box": false`．
+- **フォントにない文字**：⓪ など本文のフォントにない文字は，その文字だけTypstで組む（⓪ がないフォントでは，見た目をそろえるため丸数字をすべてTypstで組む）．
+- **使い分け**：「AB＝5」「x は 0 以上」のような短い文は，ふつうの文字のままでもよい．分数・根号・累乗・不等式など，式として読ませたいところは `$…$` にする．
+- **Typstが使えないとき**：止まらずに，数式を √ や ／，² を使った簡易表示にして組む．結果に `"math": "fallback"` が出るので，講師への報告に「数式は簡易表示」と書く．
+- **文中に $ を書きたいとき**：`\$`（JSONの中では `\\$`）と書く．
+- 背の高い数式（分数など）がある行は，前後の行と重ならないよう，行の間隔が自動で広がる．
 
 ## 解答・配点表（採点表）
 
