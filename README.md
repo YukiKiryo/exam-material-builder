@@ -21,7 +21,7 @@
 | AI | 入れ方 | かかる時間の目安 | 動作確認 |
 |---|---|---|---|
 | Claude | このページのアドレスを登録（ZIPのアップロードでも可） | 5分 | 確認済み |
-| Gemini | ZIPファイル（またはフォルダ）をアップロード | 5分 | 確認済み |
+| Gemini | Gemini用のZIPファイルをアップロード | 5分 | 確認済み |
 | ChatGPT | デスクトップアプリにこのページのアドレスを登録 | 10分 | 確認済み |
 
 **使っているAIの項目だけ読めば大丈夫です．** 入れるのは最初の1回だけで，そのあとはふつうにAIに頼むだけで使えます．
@@ -56,16 +56,19 @@
 
 ClaudeとChatGPTの人はこの準備はいりません（ClaudeでZIPを使う方法を選ぶ人だけ必要です）．
 
-1. 次のリンクをクリックします．最新版のZIPファイルがダウンロードされます．
-   - **[exam-material-builder.zip（最新版）をダウンロード](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder.zip)**
-2. ダウンロードフォルダに `exam-material-builder.zip` が保存されます．
+**GeminiとClaudeでは使うZIPが違います．** 使うAIのリンクをクリックしてください．最新版のZIPファイルがダウンロードされます．
+
+- **Gemini** の人：**[exam-material-builder-gemini.zip（Gemini用・最新版）をダウンロード](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-gemini.zip)**
+- **Claude** の人：**[exam-material-builder.zip（Claude用・最新版）をダウンロード](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder.zip)**
+
+ダウンロードフォルダにZIPファイルが保存されます．中身は同じで，ZIPの中の並べ方だけが違います（Gemini用は `SKILL.md` などがZIPのいちばん上に直接入っています．GeminiはこうなっていないZIPを受け付けません．Claude用はZIPの中に `exam-material-builder` フォルダが1つ入っています）．
 
 古い版が必要なときは，[版の一覧](#版の一覧過去の版のダウンロード)からダウンロードできます．
 
 > **Macで Safari を使っている人へ**
-> Safariは，ダウンロードしたZIPを自動で開いて（展開して）しまうことがあります．ダウンロードフォルダに `exam-material-builder.zip` ではなく `exam-material-builder` という**フォルダ**ができていたら，次のどちらかにしてください．
-> - **Claude** の人：そのフォルダを右クリック →「"exam-material-builder"を圧縮」を選ぶと，ZIPファイルに戻せます．
-> - **Gemini** の人：フォルダのままアップロードできます．そのまま使ってください．
+> Safariは，ダウンロードしたZIPを自動で開いて（展開して）しまうことがあります．ダウンロードフォルダにZIPファイルではなく**フォルダ**ができていたら，次のようにしてください．
+> - **Claude** の人：`exam-material-builder` フォルダを右クリック →「"exam-material-builder"を圧縮」を選ぶと，ZIPファイルに戻せます．
+> - **Gemini** の人：`exam-material-builder-gemini` フォルダをそのままアップロードできます（下の手順2の3を見てください）．
 
 ---
 
@@ -115,7 +118,7 @@ ZIPファイルのダウンロードは不要です．このページのアド�
 
 ## Geminiに入れる
 
-**必要なもの**：Googleアカウント（18歳以上），準備でダウンロードしたZIPファイル
+**必要なもの**：Googleアカウント（18歳以上），準備でダウンロードした **Gemini用の** ZIPファイル（`exam-material-builder-gemini.zip`）
 
 ### 手順1：スキルの画面を開く
 
@@ -128,9 +131,10 @@ ZIPファイルのダウンロードは不要です．このページのアド�
 
 1. スキルの画面の右上にある **作成 ▾**（Create）をクリックします．
 2. 出てきたメニュー（「Geminiで作成」「手動で作成」「アップロード」）から **アップロード**（Upload）を選びます．
-3. **スキルをアップロード** という画面が開きます．ダウンロードした `exam-material-builder.zip` を，点線の枠の中にドラッグします（画面の説明にZIPは書かれていませんが，ZIPのままで大丈夫です）．
+3. **スキルをアップロード** という画面が開きます．ダウンロードした `exam-material-builder-gemini.zip` を，点線の枠の中にドラッグします（画面の説明にZIPは書かれていませんが，ZIPのままで大丈夫です）．
    - ドラッグの代わりに，枠の中の **ファイル** をクリックしてZIPを選んでもかまいません．
-   - Safariが自動で展開して**フォルダ**になっている場合は，枠の中の **フォルダ** をクリックして `exam-material-builder` フォルダを選んでください．
+   - Claude用の `exam-material-builder.zip` を使うと，作成のときに「アップロードしたアーカイブに SKILL.md ファイルが含まれていません」と出て入りません．
+   - Safariが自動で展開して**フォルダ**になっている場合は，枠の中の **フォルダ** をクリックして `exam-material-builder-gemini` フォルダを選んでください．
 4. 右下の **続ける** を押します．
 5. 次の画面でファイルを追加するよう案内されたら，何も追加せずに進みます．
 6. Skillの内容の確認画面が出ます．**何も変えずに**，画面の上にある **作成**（Create）を押します．
@@ -280,6 +284,7 @@ AIはこの順番で進めます．
 | ダウンロードしたのがZIPではなくフォルダになっている | [準備](#準備zipファイルをダウンロードするgeminiの人)の「Macで Safari を使っている人へ」を見てください． |
 | Claudeで「アップロードに失敗」と出る | ZIPを展開していないか確認してください．[準備](#準備zipファイルをダウンロードするgeminiの人)のリンクからダウンロードした `exam-material-builder.zip` を使っているかも確認してください（GitHubの緑の「Code」ボタンから落としたZIPは中身が違います）． |
 | Claudeで マーケットプレイスを追加 が見つからない | 会社や学校のプランでは管理者が止めている場合があります．[ZIPファイルをアップロードして入れる方法](#claudeに入れる)を使ってください． |
+| Geminiで「アップロードしたアーカイブに SKILL.md ファイルが含まれていません」と出る | Claude用のZIPを使っています．[準備](#準備zipファイルをダウンロードするgeminiの人)のリンクから **Gemini用の** `exam-material-builder-gemini.zip` をダウンロードして使ってください． |
 | Claudeで頼んでもSkillが使われない | **プラグイン**（またはスキル）の一覧で有効になっているか，**設定 → 機能** でファイル作成の機能がオンか確認してください． |
 | Geminiで頼んでもSkillが使われない | **カスタマイズ → スキル** の **インストール済み** に入っているか確認してください．**すべて** の欄にしかない場合は，横の **…** から **インストール** を押します． |
 | Geminiで カスタマイズ や スキル が見つからない | サイドバーの **もっと見る** の中も見てください．それでもなければ，アカウントでまだ提供されていない可能性があります． |
@@ -291,39 +296,39 @@ AIはこの順番で進めます．
 ### 新しい版が出たとき
 
 - **Claude**：手順2で **自動的に同期** をオンにしていれば，自動で最新になります（ZIPで入れた人は，古いスキルを削除してから，[準備](#準備zipファイルをダウンロードするgeminiの人)のリンクで最新のZIPをダウンロードして入れ直します）．
-- **Gemini**：古いスキルを一覧から削除してから，[準備](#準備zipファイルをダウンロードするgeminiの人)のリンクで最新のZIPをダウンロードし，同じ手順をやり直します．
+- **Gemini**：古いスキルを一覧から削除してから，[準備](#準備zipファイルをダウンロードするgeminiの人)のリンクで最新の **Gemini用の** ZIPをダウンロードし，同じ手順をやり直します．
 - **ChatGPT**：Pluginsの画面でマーケットプレイスを更新し，**対策問題集づくり** の更新が出たら更新します．
 
 ---
 
 ## 版の一覧（過去の版のダウンロード）
 
-ふだんは[最新版](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder.zip)を使ってください．古い版は，前の動きに戻したいときなどに使います．どれもGemini・ClaudeのZIPでの入れ方は同じです．
+ふだんは最新版（[Gemini用](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-gemini.zip)／[Claude用](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder.zip)）を使ってください．古い版は，前の動きに戻したいときなどに使います．Geminiの人は「Gemini用」，Claudeの人は「Claude用」の列からダウンロードしてください．入れ方は最新版と同じです．
 
-| 版 | 主な変更 | ダウンロード |
-|---|---|---|
-| v1.10.5（最新） | 直方体の頂点Hの名前をさらに2pt左に移した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.5.zip) |
-| v1.10.4 | 直方体の頂点Hの名前をさらに1pt左に移した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.4.zip) |
-| v1.10.3 | 直方体の頂点Hの名前をさらに1pt左に移した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.3.zip) |
-| v1.10.2 | 直方体の頂点Bの名前を5pt下に，Hの名前を2pt左に移した．点の名前を pt 単位で微調整できる label_offset を追加 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.2.zip) |
-| v1.10.1 | 直方体の頂点Bの名前を上の面の中（頂点のすぐ上），Hの名前を手前の面の中（頂点の右下）に置くようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.1.zip) |
-| v1.10.0 | 図の中に式を入れない決まりにした（複数のグラフがあるときだけ，図の外のそのグラフのそばに式を置く）．問題の図から答えが読み取れないかを確認するようにした（読み取りが主旨の問題は除く）．直方体の頂点BとHの名前の位置を直した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.0.zip) |
-| v1.9.3 | 図の見本の大問2で，グラフの中に式（y＝… の文字）を入れないようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.3.zip) |
-| v1.9.2 | 図から読み取る値（箱ひげ図の四分位数，度数など）が目盛りの上にあるかを調べるようにした．箱ひげ図・散布図に細かい目盛りと方眼を付けられるようにした．図の見本の大問4を，四分位数が読み取れる図に直した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.2.zip) |
-| v1.9.1 | 解答・配点表の「得点」の列をなくし，「正否」の列だけにした．小計と合計の行の「正否」の欄に点数を書き込めるようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.1.zip) |
-| v1.9.0 | 図（平面図形・関数のグラフ・数直線・統計のグラフ・立体）を描く `figure` ブロックを追加．図の条件チェック，解説での使い回し，問題冊子の先頭の注記 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.0.zip) |
-| v1.8.0 | 本番の問題PDFを読んで難易度を数値で測り，作った問題を本番の範囲に合わせて自動で直す（`difficulty_stats.py`） | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.8.0.zip) |
-| v1.7.0 | 解答・解説PDFの1ページ目に解答・配点表（正解・配点・正否・得点，小計・合計）を追加 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.7.0.zip) |
-| v1.6.0 | 最初に作成時間の目安を示す．問題冊子と解答・解説をそれぞれ作成→検品→納品の段階で進める．B4順番どおりで大問が1面に収まらないときは白紙の面を挟む | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.6.0.zip) |
-| v1.5.2 | 文字の最小サイズをA4・B4とも12ptにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.5.2.zip) |
-| v1.5.1 | 大問が収まらないときに本文を減らす案を出さないようにした．下の不具合を修正 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.5.1.zip) |
-| v1.5.0 ⚠ | 両面印刷でページをめくりながら解かせないことをページの基本ルールにした（**不具合あり**．下を参照） | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.5.0.zip) |
-| v1.4.1 ⚠ | 単元モードは大問を続けて詰めるのを既定にし，難易度の配分は必ず講師に聞く | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.4.1.zip) |
-| v1.4.0 ⚠ | 単元モード（学年・教科・単元名で範囲を決めて演習プリントを作る）を追加 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.4.0.zip) |
-| v1.3.0 ⚠ | 資料が見つからないときの進め方を追加 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.3.0.zip) |
-| v1.2.0 ⚠ | B4に2ページずつのとき，ページの並べ方（順番どおり／中とじ冊子）を講師に聞く | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.2.0.zip) |
-| v1.1.0 ⚠ | 問題冊子の判型（A4／B4中とじ冊子）を選べるようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.1.0.zip) |
-| v1.0.0 ⚠ | 初版 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.0.0.zip) |
+| 版 | 主な変更 | Gemini用 | Claude用 |
+|---|---|---|---|
+| v1.10.5（最新） | 直方体の頂点Hの名前をさらに2pt左に移した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.5-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.5.zip) |
+| v1.10.4 | 直方体の頂点Hの名前をさらに1pt左に移した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.4-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.4.zip) |
+| v1.10.3 | 直方体の頂点Hの名前をさらに1pt左に移した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.3-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.3.zip) |
+| v1.10.2 | 直方体の頂点Bの名前を5pt下に，Hの名前を2pt左に移した．点の名前を pt 単位で微調整できる label_offset を追加 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.2-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.2.zip) |
+| v1.10.1 | 直方体の頂点Bの名前を上の面の中（頂点のすぐ上），Hの名前を手前の面の中（頂点の右下）に置くようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.1-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.1.zip) |
+| v1.10.0 | 図の中に式を入れない決まりにした（複数のグラフがあるときだけ，図の外のそのグラフのそばに式を置く）．問題の図から答えが読み取れないかを確認するようにした（読み取りが主旨の問題は除く）．直方体の頂点BとHの名前の位置を直した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.0-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.0.zip) |
+| v1.9.3 | 図の見本の大問2で，グラフの中に式（y＝… の文字）を入れないようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.3-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.3.zip) |
+| v1.9.2 | 図から読み取る値（箱ひげ図の四分位数，度数など）が目盛りの上にあるかを調べるようにした．箱ひげ図・散布図に細かい目盛りと方眼を付けられるようにした．図の見本の大問4を，四分位数が読み取れる図に直した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.2-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.2.zip) |
+| v1.9.1 | 解答・配点表の「得点」の列をなくし，「正否」の列だけにした．小計と合計の行の「正否」の欄に点数を書き込めるようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.1-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.1.zip) |
+| v1.9.0 | 図（平面図形・関数のグラフ・数直線・統計のグラフ・立体）を描く `figure` ブロックを追加．図の条件チェック，解説での使い回し，問題冊子の先頭の注記 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.0-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.9.0.zip) |
+| v1.8.0 | 本番の問題PDFを読んで難易度を数値で測り，作った問題を本番の範囲に合わせて自動で直す（`difficulty_stats.py`） | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.8.0-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.8.0.zip) |
+| v1.7.0 | 解答・解説PDFの1ページ目に解答・配点表（正解・配点・正否・得点，小計・合計）を追加 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.7.0-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.7.0.zip) |
+| v1.6.0 | 最初に作成時間の目安を示す．問題冊子と解答・解説をそれぞれ作成→検品→納品の段階で進める．B4順番どおりで大問が1面に収まらないときは白紙の面を挟む | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.6.0-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.6.0.zip) |
+| v1.5.2 | 文字の最小サイズをA4・B4とも12ptにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.5.2-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.5.2.zip) |
+| v1.5.1 | 大問が収まらないときに本文を減らす案を出さないようにした．下の不具合を修正 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.5.1-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.5.1.zip) |
+| v1.5.0 ⚠ | 両面印刷でページをめくりながら解かせないことをページの基本ルールにした（**不具合あり**．下を参照） | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.5.0-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.5.0.zip) |
+| v1.4.1 ⚠ | 単元モードは大問を続けて詰めるのを既定にし，難易度の配分は必ず講師に聞く | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.4.1-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.4.1.zip) |
+| v1.4.0 ⚠ | 単元モード（学年・教科・単元名で範囲を決めて演習プリントを作る）を追加 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.4.0-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.4.0.zip) |
+| v1.3.0 ⚠ | 資料が見つからないときの進め方を追加 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.3.0-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.3.0.zip) |
+| v1.2.0 ⚠ | B4に2ページずつのとき，ページの並べ方（順番どおり／中とじ冊子）を講師に聞く | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.2.0-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.2.0.zip) |
+| v1.1.0 ⚠ | 問題冊子の判型（A4／B4中とじ冊子）を選べるようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.1.0-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.1.0.zip) |
+| v1.0.0 ⚠ | 初版 | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.0.0-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.0.0.zip) |
 
 ### 確認されている不具合
 
@@ -337,7 +342,7 @@ AIはこの順番で進めます．
 .
 ├── .agents/plugins/marketplace.json      # ChatGPT用マーケットプレイスの定義
 ├── .claude-plugin/marketplace.json       # Claude用マーケットプレイスの定義
-├── releases/                             # ZIPで入れる人向けのZIP（最新版と各版）
+├── releases/                             # ZIPで入れる人向けのZIP（最新版と各版．Gemini用は名前に -gemini が付く）
 └── plugins/exam-material-builder/
     ├── plugin.json                       # プラグインの定義
     ├── .codex-plugin/plugin.json         # ChatGPT・Codex用の表示設定
