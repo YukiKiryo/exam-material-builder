@@ -2,6 +2,19 @@
 
 公開されている本番の問題（過去問PDFなど）を実際に読み，`scripts/difficulty_stats.py` で難易度の指標を数値にして，作った問題を同じ指標で比べる．試験モードで，本番の問題が手に入るときに行う．単元モードでは，講師が「この試験（や教材）くらいの難しさで」と参考の問題を渡したときだけ行う．
 
+## 0. 同梱の試験プロファイル
+
+`references/exams/` にある試験は，本番のPDFを読まなくても，同梱のプロファイルで仕様書と比較ができる．中身と注意点は各フォルダの `README.md`．
+
+- `references/exams/kyotsu/`：大学入学共通テスト（本試験）．令和7・8年度の新課程の全科目（外国語は英語のリーディングとリスニングだけ）．
+- 出題仕様書：各大問の `structure`（配点・設問数・解答数）を「本番の形式」の表に使い，`metrics` を難易度プロファイルの表に使う．
+- 作った問題と比べる：本番のどの大問と比べるかを `--exam-section` で指定する．
+  ```bash
+  python scripts/difficulty_stats.py compare --profile references/exams/kyotsu/english_reading.json --exam-section 第6問 問題.json --section 1 --target same
+  ```
+- 数学・理科・地歴公民・情報は，PDFから数字や式を取り出せず，分量と構成の指標しか入っていない．難しさは，講師から本番の問題を受け取れればAIが読み比べて判断し，報告に書く．
+- 新しい年度の問題が公開されたら，リポジトリの `tools/download_kyotsu.py` と `tools/kyotsu_profiles/build.py` で作り直せる．
+
 ## 1. 本番の問題を読む（2 資料調査）
 
 1. 公式サイトなどで公開されている問題PDFを開いて読む．AIのWeb機能でPDFを読めないとき，ダウンロードできないときは，講師にPDFや写真を渡してもらう（「資料が見つからないとき」の1）．

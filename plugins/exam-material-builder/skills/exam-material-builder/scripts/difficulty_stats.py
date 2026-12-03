@@ -13,6 +13,10 @@
     python difficulty_stats.py compare --profile profile_大問3.json --target same 問題.json \
         [--section 1] [--answers 解答.json]
 
+    # 同梱の試験プロファイル（references/exams/）を使うときは，比べる本番の大問を指定する
+    python difficulty_stats.py compare --profile ../references/exams/kyotsu/english_reading.json \
+        --exam-section 第6問 問題.json --section 1
+
 科目（--subject）:
     en      英語・外国語（欧文）  ：語数，文の長さ，3音節以上の語の割合，読みやすさの学年（FK），設問数など
     ja      国語                  ：字数，文の長さ，漢字の割合，記述の字数，設問数など
@@ -287,6 +291,10 @@ def _plain(v):
 def cmd_compare(a):
     with open(a.profile, encoding="utf-8") as f:
         prof = json.load(f)
+    if "sections" in prof:  # 同梱の試験プロファイル（references/exams/）は大問ごとに入っている
+        if a.exam_section not in prof["sections"]:
+            sys.exit(f"[error] --exam-section で大問を指定する（{'，'.join(prof['sections'])} のどれか）")
+        prof = prof["sections"][a.exam_section]
     with open(a.problem, encoding="utf-8") as f:
         doc = json.load(f)
     ans = None
@@ -341,6 +349,7 @@ def main():
     c.add_argument("--profile", required=True)
     c.add_argument("problem")
     c.add_argument("--section", type=int, help="比べる大問の番号（1始まり）．省略するとすべての大問")
+    c.add_argument("--exam-section", help="同梱の試験プロファイルのどの大問と比べるか（例：第3問）")
     c.add_argument("--answers", help="解答JSON（数学・理科の解答の段数を測るとき）")
     c.add_argument("--target", default="same", choices=["same", "easier", "harder"],
                    help="出題仕様書の難易度：本番と同じ／やや易しい／やや難しい")

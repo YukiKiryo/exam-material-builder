@@ -3,7 +3,7 @@ name: exam-material-builder
 description: 塾・学校の講師が，生徒の志望校や検定の過去問・公式サンプルの形式と難易度に合わせたオリジナルの対策問題集を作るとき，または学年・教科・単元名を指定してその範囲の演習プリントを作るときに使う．問題と解答・解説を別々のPDFにする．小中高・全科目対応．Use when a teacher asks for original practice problems, mock exams modeled on past entrance-exam or certification questions, or unit worksheets for a given grade, subject and curriculum unit, delivered as problem and answer PDFs.
 license: MIT
 metadata:
-  version: "1.11.0"
+  version: "1.12.0"
   language: ja
 ---
 
@@ -86,6 +86,8 @@ metadata:
 3. 出版社・予備校が公開している分析（補助として．公式資料と矛盾したら公式を優先）
 
 調べた資料のURLと確認日を記録する．**形式がわからないまま作り始めない．**
+
+**同梱の試験プロファイルがある試験は，まずそれを使う**．`references/exams/`（今は大学入学共通テストの本試験，新課程の全科目．外国語は英語だけ）に，大問ごとの配点・設問数・解答数と難易度の数値が入っている．使い方は `references/difficulty.md` の「0. 同梱の試験プロファイル」．
 
 **本番の問題が公開されているときは，問題PDFを実際に読み，難易度を数値で測る**（`references/difficulty.md`）．対策する大問を2〜3年分テキストに切り出し，`scripts/difficulty_stats.py` で文の長さ・語彙・式の複雑さ・解答の段数などの指標を出して，「難易度プロファイル」にする．本番の問題は分析にだけ使い，教材に写さない．PDFを読めないときは講師にPDFを渡してもらい，それも難しければ数値で測らずに進めて，そのことを報告に書く．
 
