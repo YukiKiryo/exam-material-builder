@@ -148,11 +148,25 @@ def register_font(path=None):
 LATIN_FONT = "Times-Roman"  # ReportLab内蔵．英文用のプロポーショナル書体（フォントファイル不要）
 
 
+CJK_RE = re.compile(r"[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]+")
+JP_FONT = None  # 日本語フォントの名前（main で入れる）．欧文の段落に混じった日本語に使う
+
+
 def is_mostly_latin(text):
-    """日本語の文字を1つも含まない英文かどうか．英文は欧文書体と単語単位の改行で組む．"""
+    """英文かどうか．英文は欧文書体と単語単位の改行で組む．
+    英文の本文に記号の「ア」などが少し入るだけ（英字の2%以下）なら英文として扱う（日本語の部分だけ日本語フォントにする）．"""
     letters = re.findall(r"[A-Za-z]", text)
-    cjk = re.findall(r"[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]", text)
-    return len(letters) > 0 and not cjk
+    cjk = "".join(CJK_RE.findall(text))
+    return len(letters) > 0 and len(cjk) <= len(letters) * 0.02
+
+
+def _jp_runs(markup):
+    """欧文の段落の中の日本語の部分を日本語フォントにする（タグの中は変えない）．"""
+    if not JP_FONT:
+        return markup
+    parts = re.split(r"(<[^>]*>)", markup)
+    return "".join(x if x.startswith("<") else CJK_RE.sub(lambda m: f'<font name="{JP_FONT}">{m.group(0)}</font>', x)
+                   for x in parts)
 
 
 MATH = None          # mathrender.Renderer（main で作る）．None なら数式を簡易表示にする
@@ -229,6 +243,8 @@ def _plain_to_markup_pos(markup, plain_idx):
 
 def P(markup, style, width):
     """禁則処理を補強し，背の高い数式（分数など）が前後の行と重ならないようにしたParagraphを作る．"""
+    if style.fontName == LATIN_FONT:
+        markup = _jp_runs(markup)
     if "<img" not in markup:
         return _P(markup, style, width)
     fs = style.fontSize
@@ -697,6 +713,9 @@ def choose_size(doc, font, base_dir, min_size, max_size, fixed=None):
         return fixed, fits(doc, fixed, font, base_dir)
     # 最小の大きさでも収まらない大問は，どうせページをまたぐので，その大問のために全体を小さくしない
     unavoidable = set(fits(doc, min_size, font, base_dir))
+    if len(unavoidable) == len(doc["sections"]):
+        # どの大問も収まらないなら，大きくするほど面が増えるだけなので最小の大きさにする
+        return min_size, sorted(unavoidable)
     size = max_size
     while size >= min_size:
         over = fits(doc, size, font, base_dir)
@@ -1116,6 +1135,8 @@ def main():
     layout = a.layout or doc.get("layout", "a4")
     configure_layout(layout)
     font, font_path = register_font(a.font)
+    global JP_FONT
+    JP_FONT = font
     setup_math(doc, font, font_path)
     if doc.get("score_table") and layout != "a4":
         sys.exit("[error] score_table（解答・配点表）は解答・解説用なのでA4（--layout a4）でだけ使える．")
