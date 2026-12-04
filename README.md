@@ -366,7 +366,8 @@ AIはこの順番で進めます．
         │   ├── mathrender.py             # 数式（$…$）・解答の枠をTypstで組む（build_pdf.py から使う）
         │   └── validate_pdf.py           # PDFの検証と確認用画像の作成
         ├── references/                   # ヒアリング項目，仕様書の雛形，科目別の注意，JSON書式，確認リスト，難易度の測り方
-        │   └── exams/kyotsu/             # 共通テストの試験プロファイル（数値だけ．README.md に一覧と注意）
+        │   ├── exams/kyotsu/             # 共通テストの試験プロファイル（数値だけ．README.md に一覧と注意）
+        │   └── exams/shinshu/            # 信州大学前期日程・英語の試験プロファイル（数値だけ）
         └── assets/                       # 見本のJSON（図の見本は sample_figures.json）
 ```
 
