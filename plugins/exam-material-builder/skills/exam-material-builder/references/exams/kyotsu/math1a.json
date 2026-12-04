@@ -11,7 +11,9 @@
     100
   ],
   "source": "大学入試センター「過去３年分の試験問題」 https://www.dnc.ac.jp/kyotsu/kakomondai/ （問題と正解のPDFから数値だけを取り出した）",
-  "notes": [],
+  "notes": [
+    "問題文の指標（小問の数・問題文の字数・小問1つあたりの式の複雑さ）は，PDFのページ画像をAIが読んで書き起こした文章から difficulty_stats.py で測った（2026年12月4日）．書き起こしは問題の本文なので同梱していない．"
+  ],
   "sections": {
     "第1問": {
       "subject": "math",
@@ -38,21 +40,42 @@
         ]
       },
       "metrics": {
+        "小問の数": {
+          "kind": "volume",
+          "min": 4.0,
+          "max": 5.0,
+          "mean": 4.5,
+          "values": [
+            5.0,
+            4.0
+          ]
+        },
         "問題文の字数": {
           "kind": "volume",
-          "min": 1002.0,
-          "max": 1039.0,
-          "mean": 1020.5,
+          "min": 1242.0,
+          "max": 1264.0,
+          "mean": 1253.0,
           "values": [
-            1002.0,
-            1039.0
+            1242.0,
+            1264.0
+          ]
+        },
+        "小問1つあたりの式の複雑さ": {
+          "kind": "difficulty",
+          "min": 4.25,
+          "max": 6.0,
+          "mean": 5.12,
+          "values": [
+            6.0,
+            4.25
           ]
         }
       },
       "pages_without_text": [
         0,
         0
-      ]
+      ],
+      "measured_from": "page_images"
     },
     "第2問": {
       "subject": "math",
@@ -79,21 +102,42 @@
         ]
       },
       "metrics": {
+        "小問の数": {
+          "kind": "volume",
+          "min": 5.0,
+          "max": 6.0,
+          "mean": 5.5,
+          "values": [
+            5.0,
+            6.0
+          ]
+        },
         "問題文の字数": {
           "kind": "volume",
-          "min": 2508.0,
-          "max": 3905.0,
-          "mean": 3206.5,
+          "min": 2889.0,
+          "max": 3383.0,
+          "mean": 3136.0,
           "values": [
-            3905.0,
-            2508.0
+            3383.0,
+            2889.0
+          ]
+        },
+        "小問1つあたりの式の複雑さ": {
+          "kind": "difficulty",
+          "min": 5.2,
+          "max": 5.5,
+          "mean": 5.35,
+          "values": [
+            5.2,
+            5.5
           ]
         }
       },
       "pages_without_text": [
         0,
         0
-      ]
+      ],
+      "measured_from": "page_images"
     },
     "第3問": {
       "subject": "math",
@@ -120,21 +164,42 @@
         ]
       },
       "metrics": {
+        "小問の数": {
+          "kind": "volume",
+          "min": 2.0,
+          "max": 2.0,
+          "mean": 2.0,
+          "values": [
+            2.0,
+            2.0
+          ]
+        },
         "問題文の字数": {
           "kind": "volume",
-          "min": 643.0,
-          "max": 706.0,
-          "mean": 674.5,
+          "min": 746.0,
+          "max": 944.0,
+          "mean": 845.0,
           "values": [
-            643.0,
-            706.0
+            944.0,
+            746.0
+          ]
+        },
+        "小問1つあたりの式の複雑さ": {
+          "kind": "difficulty",
+          "min": 0.0,
+          "max": 0.5,
+          "mean": 0.25,
+          "values": [
+            0.0,
+            0.5
           ]
         }
       },
       "pages_without_text": [
         0,
         0
-      ]
+      ],
+      "measured_from": "page_images"
     },
     "第4問": {
       "subject": "math",
@@ -161,21 +226,42 @@
         ]
       },
       "metrics": {
+        "小問の数": {
+          "kind": "volume",
+          "min": 2.0,
+          "max": 3.0,
+          "mean": 2.5,
+          "values": [
+            3.0,
+            2.0
+          ]
+        },
         "問題文の字数": {
           "kind": "volume",
-          "min": 1054.0,
-          "max": 1491.0,
-          "mean": 1272.5,
+          "min": 1501.0,
+          "max": 1901.0,
+          "mean": 1701.0,
           "values": [
-            1054.0,
-            1491.0
+            1501.0,
+            1901.0
+          ]
+        },
+        "小問1つあたりの式の複雑さ": {
+          "kind": "difficulty",
+          "min": 8.0,
+          "max": 8.5,
+          "mean": 8.25,
+          "values": [
+            8.0,
+            8.5
           ]
         }
       },
       "pages_without_text": [
         0,
         0
-      ]
+      ],
+      "measured_from": "page_images"
     }
   }
 }

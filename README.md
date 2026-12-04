@@ -309,7 +309,8 @@ AIはこの順番で進めます．
 
 | 版 | 主な変更 | Gemini用 | Claude用 |
 |---|---|---|---|
-| v1.12.0（最新） | 共通テスト（本試験）の試験プロファイルを同梱（`references/exams/kyotsu/`．全科目，外国語は英語だけ．リスニングはスクリプトで測定） | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.12.0-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.12.0.zip) |
+| v1.12.1（最新） | 数学（数学Ⅰ，数学Ａ／数学Ⅰ／数学Ⅱ，数学Ｂ，数学Ｃ）の共通テストのプロファイルに，小問の数と式の複雑さを追加した（問題のページ画像を読んで測り直した） | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.12.1-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.12.1.zip) |
+| v1.12.0 | 共通テスト（本試験）の試験プロファイルを同梱（`references/exams/kyotsu/`．全科目，外国語は英語だけ．リスニングはスクリプトで測定） | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.12.0-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.12.0.zip) |
 | v1.11.0 | 数式に対応した．文中の `$…$` をLaTeXの書き方で書くとTypstで組む（縦の分数・根号など）．空欄［ア］を枠付きの □ア にする．本文のフォントにない文字（⓪ など）も組めるようにした．解答群の `choices` ブロックを追加．背の高い数式の行が重ならないよう行の間隔を自動で調整．PDFの検証で数式の画像を考えに入れるようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.11.0-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.11.0.zip) |
 | v1.10.5 | 直方体の頂点Hの名前をさらに2pt左に移した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.5-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.5.zip) |
 | v1.10.4 | 直方体の頂点Hの名前をさらに1pt左に移した | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.4-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.10.4.zip) |
@@ -349,7 +350,8 @@ AIはこの順番で進めます．
 ├── releases/                             # ZIPで入れる人向けのZIP（最新版と各版．Gemini用は名前に -gemini が付く）
 ├── tools/                                # Skillの外で使う道具（講師やメンテナンスする人のパソコンで実行）
 │   ├── download_kyotsu.py                # 共通テストの問題・正解PDFを大学入試センターからまとめてダウンロード
-│   └── kyotsu_profiles/build.py          # ダウンロードしたPDFから試験プロファイルを作る
+│   ├── kyotsu_profiles/build.py          # ダウンロードしたPDFから試験プロファイルを作る
+│   └── kyotsu_profiles/apply_transcribed.py # ページ画像から書き起こした問題文で指標を測り直す
 └── plugins/exam-material-builder/
     ├── plugin.json                       # プラグインの定義
     ├── .codex-plugin/plugin.json         # ChatGPT・Codex用の表示設定

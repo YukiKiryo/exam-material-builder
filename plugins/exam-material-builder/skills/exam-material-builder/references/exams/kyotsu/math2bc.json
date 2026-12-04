@@ -13,7 +13,8 @@
   "source": "大学入試センター「過去３年分の試験問題」 https://www.dnc.ac.jp/kyotsu/kakomondai/ （問題と正解のPDFから数値だけを取り出した）",
   "notes": [
     "令和7年度：大問の配点の合計（116点）が満点（100点）と違う＝選択問題がある",
-    "令和8年度：大問の配点の合計（116点）が満点（100点）と違う＝選択問題がある"
+    "令和8年度：大問の配点の合計（116点）が満点（100点）と違う＝選択問題がある",
+    "問題文の指標（小問の数・問題文の字数・小問1つあたりの式の複雑さ）は，PDFのページ画像をAIが読んで書き起こした文章から difficulty_stats.py で測った（2026年12月4日）．書き起こしは問題の本文なので同梱していない．"
   ],
   "sections": {
     "第1問": {
@@ -41,21 +42,42 @@
         ]
       },
       "metrics": {
+        "小問の数": {
+          "kind": "volume",
+          "min": 2.0,
+          "max": 2.0,
+          "mean": 2.0,
+          "values": [
+            2.0,
+            2.0
+          ]
+        },
         "問題文の字数": {
           "kind": "volume",
-          "min": 538.0,
-          "max": 844.0,
-          "mean": 691.0,
+          "min": 880.0,
+          "max": 971.0,
+          "mean": 925.5,
           "values": [
-            538.0,
-            844.0
+            880.0,
+            971.0
+          ]
+        },
+        "小問1つあたりの式の複雑さ": {
+          "kind": "difficulty",
+          "min": 8.5,
+          "max": 33.5,
+          "mean": 21.0,
+          "values": [
+            33.5,
+            8.5
           ]
         }
       },
       "pages_without_text": [
         0,
         0
-      ]
+      ],
+      "measured_from": "page_images"
     },
     "第2問": {
       "subject": "math",
@@ -82,21 +104,42 @@
         ]
       },
       "metrics": {
+        "小問の数": {
+          "kind": "volume",
+          "min": 2.0,
+          "max": 3.0,
+          "mean": 2.5,
+          "values": [
+            2.0,
+            3.0
+          ]
+        },
         "問題文の字数": {
           "kind": "volume",
-          "min": 783.0,
-          "max": 7025.0,
-          "mean": 3904.0,
+          "min": 977.0,
+          "max": 1123.0,
+          "mean": 1050.0,
           "values": [
-            7025.0,
-            783.0
+            1123.0,
+            977.0
+          ]
+        },
+        "小問1つあたりの式の複雑さ": {
+          "kind": "difficulty",
+          "min": 4.0,
+          "max": 15.33,
+          "mean": 9.66,
+          "values": [
+            4.0,
+            15.33
           ]
         }
       },
       "pages_without_text": [
         0,
         0
-      ]
+      ],
+      "measured_from": "page_images"
     },
     "第3問": {
       "subject": "math",
@@ -123,21 +166,42 @@
         ]
       },
       "metrics": {
+        "小問の数": {
+          "kind": "volume",
+          "min": 2.0,
+          "max": 2.0,
+          "mean": 2.0,
+          "values": [
+            2.0,
+            2.0
+          ]
+        },
         "問題文の字数": {
           "kind": "volume",
-          "min": 580.0,
-          "max": 901.0,
-          "mean": 740.5,
+          "min": 880.0,
+          "max": 1068.0,
+          "mean": 974.0,
           "values": [
-            580.0,
-            901.0
+            880.0,
+            1068.0
+          ]
+        },
+        "小問1つあたりの式の複雑さ": {
+          "kind": "difficulty",
+          "min": 3.5,
+          "max": 6.0,
+          "mean": 4.75,
+          "values": [
+            3.5,
+            6.0
           ]
         }
       },
       "pages_without_text": [
         0,
         0
-      ]
+      ],
+      "measured_from": "page_images"
     },
     "第4問": {
       "subject": "math",
@@ -164,21 +228,42 @@
         ]
       },
       "metrics": {
+        "小問の数": {
+          "kind": "volume",
+          "min": 3.0,
+          "max": 3.0,
+          "mean": 3.0,
+          "values": [
+            3.0,
+            3.0
+          ]
+        },
         "問題文の字数": {
           "kind": "volume",
-          "min": 795.0,
-          "max": 823.0,
-          "mean": 809.0,
+          "min": 807.0,
+          "max": 869.0,
+          "mean": 838.0,
           "values": [
-            823.0,
-            795.0
+            807.0,
+            869.0
+          ]
+        },
+        "小問1つあたりの式の複雑さ": {
+          "kind": "difficulty",
+          "min": 3.0,
+          "max": 4.67,
+          "mean": 3.83,
+          "values": [
+            3.0,
+            4.67
           ]
         }
       },
       "pages_without_text": [
         0,
         0
-      ]
+      ],
+      "measured_from": "page_images"
     },
     "第5問": {
       "subject": "math",
@@ -205,21 +290,42 @@
         ]
       },
       "metrics": {
+        "小問の数": {
+          "kind": "volume",
+          "min": 3.0,
+          "max": 3.0,
+          "mean": 3.0,
+          "values": [
+            3.0,
+            3.0
+          ]
+        },
         "問題文の字数": {
           "kind": "volume",
-          "min": 3580.0,
-          "max": 4054.0,
-          "mean": 3817.0,
+          "min": 1765.0,
+          "max": 1818.0,
+          "mean": 1791.5,
           "values": [
-            4054.0,
-            3580.0
+            1818.0,
+            1765.0
+          ]
+        },
+        "小問1つあたりの式の複雑さ": {
+          "kind": "difficulty",
+          "min": 9.33,
+          "max": 12.33,
+          "mean": 10.83,
+          "values": [
+            12.33,
+            9.33
           ]
         }
       },
       "pages_without_text": [
         0,
         0
-      ]
+      ],
+      "measured_from": "page_images"
     },
     "第6問": {
       "subject": "math",
@@ -246,21 +352,42 @@
         ]
       },
       "metrics": {
+        "小問の数": {
+          "kind": "volume",
+          "min": 3.0,
+          "max": 3.0,
+          "mean": 3.0,
+          "values": [
+            3.0,
+            3.0
+          ]
+        },
         "問題文の字数": {
           "kind": "volume",
-          "min": 562.0,
-          "max": 689.0,
-          "mean": 625.5,
+          "min": 1092.0,
+          "max": 1198.0,
+          "mean": 1145.0,
           "values": [
-            689.0,
-            562.0
+            1092.0,
+            1198.0
+          ]
+        },
+        "小問1つあたりの式の複雑さ": {
+          "kind": "difficulty",
+          "min": 0.33,
+          "max": 6.33,
+          "mean": 3.33,
+          "values": [
+            6.33,
+            0.33
           ]
         }
       },
       "pages_without_text": [
         0,
         0
-      ]
+      ],
+      "measured_from": "page_images"
     },
     "第7問": {
       "subject": "math",
@@ -287,21 +414,42 @@
         ]
       },
       "metrics": {
+        "小問の数": {
+          "kind": "volume",
+          "min": 3.0,
+          "max": 3.0,
+          "mean": 3.0,
+          "values": [
+            3.0,
+            3.0
+          ]
+        },
         "問題文の字数": {
           "kind": "volume",
-          "min": 361.0,
-          "max": 557.0,
-          "mean": 459.0,
+          "min": 741.0,
+          "max": 1105.0,
+          "mean": 923.0,
           "values": [
-            557.0,
-            361.0
+            1105.0,
+            741.0
+          ]
+        },
+        "小問1つあたりの式の複雑さ": {
+          "kind": "difficulty",
+          "min": 5.67,
+          "max": 6.67,
+          "mean": 6.17,
+          "values": [
+            5.67,
+            6.67
           ]
         }
       },
       "pages_without_text": [
         0,
         0
-      ]
+      ],
+      "measured_from": "page_images"
     }
   }
 }
