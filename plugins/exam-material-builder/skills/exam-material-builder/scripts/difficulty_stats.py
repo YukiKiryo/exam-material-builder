@@ -206,7 +206,10 @@ def metrics(subject, d):
         put("小問の数" if subject == "math" else "設問数", len(qs), "volume")
         put("問題文の字数", stem_chars, "volume")
         if subject == "math":
-            ops = len(re.findall(r"√|∫|Σ|∑|lim|log|sin|cos|tan|π|[²³⁴ⁿ]|\^|/|／|分の|≦|≧|≤|≥", stem))
+            # $…$ の外に残ったLaTeXの命令（\dfrac，\sqrt など）も数える
+            ops = len(re.findall(r"√|∫|Σ|∑|lim|log|sin|cos|tan|π|[²³⁴ⁿ]|\^|/|／|分の|≦|≧|≤|≥"
+                                 r"|\\[dt]?frac|\\sqrt|\\int(?![a-z])|\\sum|\\pi(?![a-z])"
+                                 r"|\\[lg]eq?q?(?![a-z])", stem))
             bignum = len(re.findall(r"\d{3,}", stem))
             put("小問1つあたりの式の複雑さ", (ops + bignum) / nq, "difficulty")
         else:
@@ -259,7 +262,8 @@ def cmd_profile(a):
     values, kind = {}, {}
     for path in a.files:
         with open(path, encoding="utf-8") as f:
-            m, k = metrics(a.subject, parse_reference(f.read()))
+            # 書き起こしに $…$ の数式があれば，compare と同じく √ や ／ に直してから測る
+            m, k = metrics(a.subject, parse_reference(_plain(f.read())))
         kind.update(k)
         for name, v in m.items():
             values.setdefault(name, []).append(v)
@@ -278,6 +282,9 @@ def _plain(v):
     try:
         import mathrender
     except ImportError:
+        # mathrender.py が同じフォルダにないと $…$ を直せない．字数が多めに出るので知らせる
+        print("[warn] mathrender.py が見つからないため $…$ の数式をそのまま測る（scripts フォルダごと使う）",
+              file=sys.stderr)
         return v
     if isinstance(v, str):
         return mathrender.plain_text(v)

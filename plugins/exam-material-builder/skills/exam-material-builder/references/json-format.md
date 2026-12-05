@@ -225,7 +225,7 @@
 
 ## 約束ごと
 
-- 問題JSONの `question.number` と解答JSONの `answer.number` は，大問ごとに同じ順・同じ表記にする（`check_pair.py` で照合する）．
+- 問題JSONの `question.number` と解答JSONの `answer.number` は，大問ごとに同じ順・同じ表記にする（`check_pair.py` で照合する）．1つの設問に空欄が複数あるときは，解答を空欄ごとに分けて同じ `number` を続けて並べてよい（`answer_no` に空欄の記号を書く．解説はどれか1つに書けばよい）．
 - 選択肢は `"1. 本文"` のように記号から始める．正答 `correct` は記号（`"1"`）で書く．
 - 単元モードの見本は `assets/sample_unit_problem.json`，`assets/sample_unit_answer.json`．
 - 英文だけのブロック（日本語の文字を含まないもの）は欧文書体で組まれる．日本語が1文字でも入ると日本語書体になる．

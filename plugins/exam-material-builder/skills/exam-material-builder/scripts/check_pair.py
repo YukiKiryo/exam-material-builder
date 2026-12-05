@@ -7,6 +7,7 @@
 調べること:
   * 大問の数が一致するか
   * 大問ごとに，問題の設問番号（question.number）と解答の番号（answer.number）が同じ順で揃っているか
+    （1つの設問の解答を空欄ごとに分け，同じ番号を続けて並べてもよい）
   * 解答の各ブロックに正答（correct）と解説（text）が入っているか
   * 選択肢つきの設問で，選択肢の重複がないか．正答が選択肢の記号に含まれるか
   * 空の本文がないか
@@ -34,7 +35,7 @@ def blocks(sec, kind):
 
 
 def choice_label(c):
-    m = re.match(r"\s*([（(]?[0-9０-９A-Za-zＡ-Ｚａ-ｚア-ンあ-んⅠ-Ⅻ①-⑳]+[）)．.]?)", c)
+    m = re.match(r"\s*([（(]?[0-9０-９A-Za-zＡ-Ｚａ-ｚア-ンあ-んⅠ-Ⅻ⓪①-⑳]+[）)．.]?)", c)
     return re.sub(r"[（()）．.\s]", "", m.group(1)) if m else None
 
 
@@ -50,14 +51,18 @@ def main():
     for i, (p, a) in enumerate(zip(ps, as_), 1):
         qs, ass = blocks(p, "question"), blocks(a, "answer")
         qn = [q.get("number", "") for q in qs]
-        an = [x.get("number", "") for x in ass]
+        # 1つの設問を空欄ごとの解答（同じ番号が続く）に分けてもよいので，続く同じ番号は1つにまとめて比べる
+        an = [n for j, n in enumerate(x.get("number", "") for x in ass)
+              if j == 0 or n != ass[j - 1].get("number", "")]
         total_q += len(qs)
         if qn != an:
             problems.append(f"大問{i}：設問番号が一致しない．問題{qn}／解答{an}")
         for b in p.get("blocks", []):
             if b.get("type") in ("text", "passage", "question") and not str(b.get("text", "")).strip():
                 problems.append(f"大問{i}：本文が空のブロックがある（{b.get('type')} {b.get('number', '')}）")
-        amap = {x.get("number"): x for x in ass}
+        amap = {}
+        for x in ass:
+            amap.setdefault(x.get("number"), []).append(x)
         for q in qs:
             ch = q.get("choices", [])
             if ch:
@@ -65,17 +70,23 @@ def main():
                 if len(set(bodies)) != len(bodies):
                     problems.append(f"大問{i} {q.get('number')}：選択肢に重複がある")
                 labels = [choice_label(c) for c in ch]
-                x = amap.get(q.get("number"))
+                xs = amap.get(q.get("number"), [])
+                # 空欄ごとに分けた解答は，どの空欄がこの選択肢を使うか分からないので調べない
+                x = xs[0] if len(xs) == 1 else None
                 if x and x.get("correct") is not None:
                     corr = re.sub(r"[（()）．.\s]", "", str(x["correct"]))
                     # 「2-4」のように複数の正解をつないだものは，それぞれを調べる
                     parts = [c for c in re.split(r"[-－‐・,，]", corr) if c] or [corr]
-                    if labels and all(labels) and any(c not in labels for c in parts):
+                    # ⓪①… と 0 1 … は同じ記号として比べる（共通テストの解答群）
+                    circ = str.maketrans({chr(0x24EA): "0", **{chr(0x2460 + k): str(k + 1) for k in range(9)}})
+                    if labels and all(labels) and any(c.translate(circ) not in [l.translate(circ) for l in labels]
+                                                      for c in parts):
                         problems.append(f"大問{i} {q.get('number')}：正答「{x['correct']}」が選択肢の記号{labels}にない")
         for x in ass:
             if x.get("correct") in (None, ""):
                 problems.append(f"大問{i} {x.get('number')}：正答（correct）がない")
-            if not str(x.get("text", "")).strip():
+            # 空欄ごとに分けた解答は，同じ番号のどれかに解説があればよい
+            if not any(str(y.get("text", "")).strip() for y in amap.get(x.get("number"), [x])):
                 problems.append(f"大問{i} {x.get('number')}：解説（text）がない")
     # ---- 単元モード：学習項目と難易度の配分 ----
     allq = [q for p in ps for q in blocks(p, "question")]
