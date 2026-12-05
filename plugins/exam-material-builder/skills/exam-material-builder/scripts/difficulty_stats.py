@@ -282,6 +282,9 @@ def _plain(v):
     try:
         import mathrender
     except ImportError:
+        # mathrender.py が同じフォルダにないと $…$ を直せない．字数が多めに出るので知らせる
+        print("[warn] mathrender.py が見つからないため $…$ の数式をそのまま測る（scripts フォルダごと使う）",
+              file=sys.stderr)
         return v
     if isinstance(v, str):
         return mathrender.plain_text(v)
