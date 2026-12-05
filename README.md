@@ -309,7 +309,8 @@ AIはこの順番で進めます．
 
 | 版 | 主な変更 | Gemini用 | Claude用 |
 |---|---|---|---|
-| v1.13.1（最新） | 解答を空欄ごとに分けたとき（同じ設問番号が続くとき）に `check_pair.py` が「設問番号が一致しない」と誤って出す不具合を直した．⓪ で始まる解答群の正答も調べるようにした．`difficulty_stats.py` で，`profile` に渡した書き起こしの `$…$` を数える前に √ や ／ に直し，`$` の外の `\dfrac` `\sqrt` なども式として数えるようにした（`mathrender.py` を読めない環境で式の複雑さが小さく出ていた）．`mathrender.py` を読めないときは警告を出す | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.13.1-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.13.1.zip) |
+| v1.14.0（最新） | 問題文の書き方のルールを追加した．解き方（定理・公式の名前や式，次の一手）を問題文や会話に書かない．会話文は1か所2〜4行で枠に入れて導入だけに使い，字数合わせの文で埋めない．ヒアリングで「問題文の分量」（本番と同じ／約半分など）を聞く．検品の項目に追加．`difficulty_stats.py` で解答群（`choices` ブロック）も問題文として数えるようにした（本番の書き起こしと同じ数え方） | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.14.0-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.14.0.zip) |
+| v1.13.1 | 解答を空欄ごとに分けたとき（同じ設問番号が続くとき）に `check_pair.py` が「設問番号が一致しない」と誤って出す不具合を直した．⓪ で始まる解答群の正答も調べるようにした．`difficulty_stats.py` で，`profile` に渡した書き起こしの `$…$` を数える前に √ や ／ に直し，`$` の外の `\dfrac` `\sqrt` なども式として数えるようにした（`mathrender.py` を読めない環境で式の複雑さが小さく出ていた）．`mathrender.py` を読めないときは警告を出す | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.13.1-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.13.1.zip) |
 | v1.13.0 | 信州大学 前期日程・英語（令和4〜7年度）の試験プロファイルを同梱（`references/exams/shinshu/`）．英文の本文に「ア」などの記号が少し入っても欧文書体で組むようにした．どの大問も1ページ（面）に収まらないときは文字を最小の大きさにして，面が増えすぎないようにした | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.13.0-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.13.0.zip) |
 | v1.12.1 | 数学（数学Ⅰ，数学Ａ／数学Ⅰ／数学Ⅱ，数学Ｂ，数学Ｃ）の共通テストのプロファイルに，小問の数と式の複雑さを追加した（問題のページ画像を読んで測り直した） | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.12.1-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.12.1.zip) |
 | v1.12.0 | 共通テスト（本試験）の試験プロファイルを同梱（`references/exams/kyotsu/`．全科目，外国語は英語だけ．リスニングはスクリプトで測定） | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.12.0-gemini.zip) | [ZIP](https://github.com/YukiKiryo/exam-material-builder/raw/main/releases/exam-material-builder-v1.12.0.zip) |
@@ -350,6 +351,7 @@ AIはこの順番で進めます．
 ├── .agents/plugins/marketplace.json      # ChatGPT用マーケットプレイスの定義
 ├── .claude-plugin/marketplace.json       # Claude用マーケットプレイスの定義
 ├── releases/                             # ZIPで入れる人向けのZIP（最新版と各版．Gemini用は名前に -gemini が付く）
+├── time-logs/                            # 作成時間の記録（目安を見直すための参照用．ZIPには含めない）
 ├── tools/                                # Skillの外で使う道具（講師やメンテナンスする人のパソコンで実行）
 │   ├── download_kyotsu.py                # 共通テストの問題・正解PDFを大学入試センターからまとめてダウンロード
 │   ├── kyotsu_profiles/build.py          # ダウンロードしたPDFから試験プロファイルを作る

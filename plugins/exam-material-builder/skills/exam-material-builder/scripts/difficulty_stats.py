@@ -101,7 +101,7 @@ def _split_solutions(lines):
 
 def parse_problem_section(sec, ans_sec=None):
     """問題JSONの大問1つを，本文・設問・選択肢・解答（解答JSONがあれば）に分ける．"""
-    passage, questions, choices, figures = [], [], [], 0
+    passage, questions, choices, choice_blocks, figures = [], [], [], [], 0
     for b in sec.get("blocks", []):
         t = b.get("type", "text")
         if t in ("passage", "text"):
@@ -109,6 +109,8 @@ def parse_problem_section(sec, ans_sec=None):
         elif t == "question":
             questions.append(str(b.get("text", "")))
             choices += [CHOICE_RE.sub("", str(c)).strip() for c in b.get("choices", [])]
+        elif t == "choices":  # 解答群．本番の書き起こしでは問題文に含まれるので，数学などでは問題文として数える
+            choice_blocks += [str(c) for c in b.get("items", [])]
         elif t in ("table", "image", "figure"):
             figures += 1
     if sec.get("instruction"):
@@ -119,7 +121,7 @@ def parse_problem_section(sec, ans_sec=None):
             if b.get("type") == "answer":
                 solutions.append(len([x for x in str(b.get("text", "")).splitlines() if x.strip()]))
     return {"passage": "\n".join(passage).strip(), "questions": questions, "choices": choices,
-            "solutions": solutions, "figures": figures}
+            "choice_blocks": choice_blocks, "solutions": solutions, "figures": figures}
 
 
 # ---------------------------------------------------------------- 指標
@@ -201,7 +203,7 @@ def metrics(subject, d):
         put("記述の字数（合計）", sum(limits), "volume")
         put("選択肢の平均字数", avg([len(JA_CHAR.findall(c)) for c in ch]), "difficulty")
     elif subject in ("math", "general"):
-        stem = p + "\n" + "\n".join(qs)
+        stem = p + "\n" + "\n".join(qs) + "\n" + "\n".join(d.get("choice_blocks", []))
         stem_chars = len(re.sub(r"\s", "", stem))
         put("小問の数" if subject == "math" else "設問数", len(qs), "volume")
         put("問題文の字数", stem_chars, "volume")
