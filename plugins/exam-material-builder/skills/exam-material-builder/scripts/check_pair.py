@@ -58,7 +58,8 @@ def main():
         if qn != an:
             problems.append(f"大問{i}：設問番号が一致しない．問題{qn}／解答{an}")
         for b in p.get("blocks", []):
-            if b.get("type") in ("text", "passage", "question") and not str(b.get("text", "")).strip():
+            if b.get("type") in ("text", "passage", "question") and not str(b.get("text", "")).strip() \
+                    and not b.get("blocks"):
                 problems.append(f"大問{i}：本文が空のブロックがある（{b.get('type')} {b.get('number', '')}）")
         amap = {}
         for x in ass:

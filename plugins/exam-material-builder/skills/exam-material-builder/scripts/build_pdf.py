@@ -407,24 +407,25 @@ FIGURES = {}  # 図の id → 図の定義（extends で使い回すため．fig
 FIGURE_NOTE_DEFAULT = "※問題の図は，必ずしも正確ではない．"
 
 
-def block_flowables(block, s, font, base_dir):
+def block_flowables(block, s, font, base_dir, width=None):
     """1つのブロックをFlowableのリストに変換する．"""
+    W = width or FRAME_INNER_W  # 枠（passage）の中では枠の内側の幅で組む
     t = block.get("type", "text")
     gap = Spacer(1, s.size * 0.5)
     out = []
     if t == "text":
         txt = block["text"]
-        out.append(P(esc(txt), s.pick("body", txt), FRAME_INNER_W))
+        out.append(P(esc(txt), s.pick("body", txt), W))
     elif t == "note":
-        out.append(P(esc(block["text"]), s.note, FRAME_INNER_W))
+        out.append(P(esc(block["text"]), s.note, W))
     elif t == "choices":
         # 解答群（⓪ …，① … のように番号から始める選択肢の一覧）．設問に付けない選択肢に使う
-        title = P(esc(block["title"]), s.body, FRAME_INNER_W) if block.get("title") else None
+        title = P(esc(block["title"]), s.body, W) if block.get("title") else None
         items = block.get("items", [])
         # 共通テストと同じく枠で囲み，5つ以上なら2列（左から右へ ⓪①／②③…）に並べる
         ncol = 2 if len(items) >= 5 else 1
         pad = s.size * 0.6
-        col_w = (FRAME_INNER_W - 2) / ncol
+        col_w = (W - 2) / ncol
         rows = []
         for i in range(0, len(items), ncol):
             row = []
@@ -447,21 +448,28 @@ def block_flowables(block, s, font, base_dir):
             # 見出し（「［コ］の解答群」）と枠が別のページ（面）に分かれないようにする
             if title:
                 # 見出し（「［コ］の解答群」）と枠が別のページ（面）に分かれないよう，1つの表にまとめる
-                tbl = Table([[title], [tbl]], colWidths=[FRAME_INNER_W])
+                tbl = Table([[title], [tbl]], colWidths=[W])
                 tbl.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
                                          ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
             out.append(tbl)
         elif title:
             out.append(title)
     elif t == "passage":
-        txt = block["text"]
-        paras = [p for p in txt.split("\n\n")]
+        txt = block.get("text", "")
         style = s.pick("body", txt)
-        cell_w = FRAME_INNER_W - 2 - s.size * 1.6
-        inner = [[P(esc(p), style, cell_w)] for p in paras]
+        cell_w = W - 2 - s.size * 1.6
+        inner = [[P(esc(p), style, cell_w)] for p in txt.split("\n\n")] if txt else []
+        # 英語の長文のように，見出し・表・図まで含めた本文全体を1つの枠で囲む
+        for b in block.get("blocks", []):
+            if b.get("type") not in ("text", "note", "table", "image", "figure", "space"):
+                raise ValueError(f"枠（passage）の中に入れられないブロックtype: {b.get('type')}")
+            inner += [[f] for f in block_flowables(b, s, font, base_dir, cell_w)]
+        if inner and isinstance(inner[-1][0], Spacer):
+            inner.pop()  # 枠の下に余白をためない
         if block.get("title"):
-            inner.insert(0, [Paragraph("<b>" + esc(block["title"]) + "</b>", s.body)])
-        tbl = Table(inner, colWidths=[FRAME_INNER_W - 2])
+            ttl = block["title"]
+            inner.insert(0, [Paragraph("<b>" + esc(ttl) + "</b>", s.pick("body", ttl))])
+        tbl = Table(inner, colWidths=[W - 2])
         tbl.setStyle(TableStyle([
             ("BOX", (0, 0), (-1, -1), 0.6, colors.black),
             ("LEFTPADDING", (0, 0), (-1, -1), s.size * 0.8),
@@ -479,13 +487,13 @@ def block_flowables(block, s, font, base_dir):
             head = f'<font name="{font}">【{esc(block["level"])}】</font>' + head
         if t == "answer" and block.get("correct") not in (None, ""):
             head += f'<font name="{font}"><b>正答：{esc(block["correct"])}</b></font><br/>'
-        out.append(P(head + esc(txt), s.pick("indent", txt), FRAME_INNER_W))
+        out.append(P(head + esc(txt), s.pick("indent", txt), W))
         for c in block.get("choices", []):
-            out.append(P(esc(c), s.pick("choice", c), FRAME_INNER_W))
+            out.append(P(esc(c), s.pick("choice", c), W))
         if block.get("answer_lines"):
             n = int(block["answer_lines"])
             rows = [[""] for _ in range(n)]
-            tbl = Table(rows, colWidths=[FRAME_INNER_W - s.size * 2.2], rowHeights=[s.size * 2.0] * n)
+            tbl = Table(rows, colWidths=[W - s.size * 2.2], rowHeights=[s.size * 2.0] * n)
             tbl.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, -1), 0.4, colors.grey)]))
             tbl.hAlign = "RIGHT"
             out.append(tbl)
@@ -495,9 +503,9 @@ def block_flowables(block, s, font, base_dir):
         widths = block.get("col_widths_ratio")
         if widths:
             total = sum(widths)
-            cw = [(FRAME_INNER_W - 2) * w / total for w in widths]
+            cw = [(W - 2) * w / total for w in widths]
         else:
-            cw = [(FRAME_INNER_W - 2) / ncol] * ncol
+            cw = [(W - 2) / ncol] * ncol
         data = [[P(esc(c), s.pick("body", str(c)), cw[j] - 12) for j, c in enumerate(r)] for r in rows]
         tbl = Table(data, colWidths=cw, repeatRows=1 if block.get("header", True) else 0)
         style = [("GRID", (0, 0), (-1, -1), 0.5, colors.black),
@@ -509,14 +517,14 @@ def block_flowables(block, s, font, base_dir):
     elif t == "figure":
         spec = figures.resolve(block, FIGURES)
         try:
-            out.append(figures.render(spec, font, s.size, FRAME_INNER_W, FRAME_H * 0.6))
+            out.append(figures.render(spec, font, s.size, W, FRAME_H * 0.6))
         except figures.FigureError as e:
             sys.exit(f"[error] 図 {block.get('id', '')}：{e}")
     elif t == "image":
         path = block["path"]
         if not os.path.isabs(path):
             path = os.path.join(base_dir, path)
-        w = block.get("width_mm", 80) * mm
+        w = min(block.get("width_mm", 80) * mm, W)
         img = Image(path)
         ratio = img.imageHeight / float(img.imageWidth)
         img.drawWidth, img.drawHeight = w, w * ratio

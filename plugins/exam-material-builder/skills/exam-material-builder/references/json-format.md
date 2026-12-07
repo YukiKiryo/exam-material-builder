@@ -47,7 +47,7 @@
 |---|---|---|
 | text | text | 普通の文章 |
 | note | text | 小さめの注記（語注など） |
-| passage | text, title | 枠で囲んだ本文．空行（`\n\n`）で段落を分ける |
+| passage | text, title, blocks | 枠で囲んだ本文．空行（`\n\n`）で段落を分ける．blocks に text・note・table・image・figure・space を入れると，text の後に続けて同じ枠の中に組む（英語の長文で，見出し・表・図まで含めて本文全体を1つの枠で囲むときに使う）．title は枠の1行目に太字で出る |
 | question | number, text, choices, answer_lines, topic, level | 設問．choices は選択肢の配列，answer_lines は解答欄の行数．topic は学習項目，level は難易度（単元モードでは必須） |
 | answer | number, correct, text, points | 解答・解説．correct が正答，text が解説，points が配点（採点表を作るとき必須） |
 | choices | items, title | 解答群（⓪ …，① … のように番号から始まる選択肢の一覧）．設問に付かない選択肢（複数の空欄で共通の解答群など）に使う．title は一覧の前の1行（例：「［カ］，［キ］の解答群」）．直前の設問と同じページ（面）に置かれる．共通テストと同じく枠で囲み，選択肢が5つ以上なら2列（⓪①／②③…の順）に並べる |

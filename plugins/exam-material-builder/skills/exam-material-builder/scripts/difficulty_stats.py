@@ -102,7 +102,10 @@ def _split_solutions(lines):
 def parse_problem_section(sec, ans_sec=None):
     """問題JSONの大問1つを，本文・設問・選択肢・解答（解答JSONがあれば）に分ける．"""
     passage, questions, choices, choice_blocks, figures = [], [], [], [], 0
-    for b in sec.get("blocks", []):
+    blocks = []
+    for b in sec.get("blocks", []):  # 枠（passage）の中の表・図・文章も本文として数える
+        blocks += [b] + (b.get("blocks", []) if b.get("type") == "passage" else [])
+    for b in blocks:
         t = b.get("type", "text")
         if t in ("passage", "text"):
             passage.append(str(b.get("text", "")))

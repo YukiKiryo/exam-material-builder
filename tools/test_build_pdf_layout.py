@@ -47,3 +47,19 @@ assert mathrender.latex_to_typst(r"\angle A") == '∠ upright("A")'
 assert mathrender.latex_to_typst(r"\triangle ABC") == '△ upright("ABC")'
 assert mathrender.latex_to_typst(r"AB=5").startswith('upright("AB")')
 print("OK 大文字の立体と斜体")
+
+# 英語の長文：題名・本文・表・語注を1つの枠に入れ，表は枠の内側の幅に収まる
+pb = {"type": "passage", "title": "Green Street Market", "text": "The market opens every Saturday.\n\nAll stalls sell local food.",
+      "blocks": [{"type": "table", "rows": [["Day", "Time"], ["Sat", "9:00-13:00"]]},
+                 {"type": "note", "text": "stall：屋台"}]}
+box = bp.block_flowables(pb, s, font, ".")[0]
+assert any(c[0] == "BOX" for c in box._linecmds) and len(box._cellvalues) == 6, len(box._cellvalues)
+inner_w = box._colWidths[0] - s.size * 1.6
+assert sum(box._cellvalues[3][0]._colWidths) <= inner_w, "表が枠からはみ出す"
+assert box._cellvalues[0][0].style.fontName == bp.LATIN_FONT, "英語の題名は欧文書体"
+try:
+    bp.block_flowables({"type": "passage", "blocks": [{"type": "question", "text": "x"}]}, s, font, ".")
+    raise AssertionError("設問は枠に入れられない")
+except ValueError:
+    pass
+print("OK 英語の本文全体を1つの枠で囲む")
