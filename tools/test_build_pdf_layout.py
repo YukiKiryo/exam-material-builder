@@ -87,3 +87,32 @@ cells = [x for r in tbl._cellvalues for c in r for x in (c if isinstance(c, tupl
 assert any("6＊" in getattr(x, "text", "") for x in cells), "配点の記号"
 assert "第2問，第3問のうちから1問選択" in ofl[-1].text, ofl[-1].text
 print("OK 選択問題と独自の注記")
+
+# 選択肢の指標：正答と誤答を分けて本文との重なりを測り，CEFR-J で難しい語を数える
+import difficulty_stats as ds  # noqa: E402
+sec = {"blocks": [{"type": "passage", "text": "The library opens at nine and closes early on Sunday."},
+                  {"type": "question", "number": "問1", "text": "When does the library close early?",
+                   "choices": ["① On Sunday", "② On Monday afternoon", "③ Never", "④ Every evening"]}]}
+ans = {"blocks": [{"type": "answer", "number": "問1", "correct": "①", "text": "x"}]}
+m, _ = ds.metrics("en", ds.parse_problem_section(sec, ans))
+assert m["正答と本文の重なり（%）"] == 100.0 and m["誤答と本文の重なり（%）"] < 100.0, m
+assert ds.en_level("went") == 1 and ds.en_level("sustainability") is None
+assert "正答と本文の重なり（%）" not in ds.metrics("en", ds.parse_problem_section(sec))[0], "解答なしでは測らない"
+mm, _ = ds.metrics("math", ds.parse_problem_section({"blocks": [{"type": "choices", "items": ["⓪ $x^2$", "① 正の値", "② 1"]}]}))
+assert mm["解答群1つあたりの選択肢の数"] == 3 and round(mm["式や数値だけの選択肢の割合（%）"]) == 67, mm
+print("OK 選択肢の指標")
+
+# 正答と本文の重なりは値が大きいほど易しいので，easier で範囲を上にずらす
+import subprocess, tempfile, json as _json  # noqa: E402
+_prof = {"subject": "en", "metrics": {"正答と本文の重なり（%）": {"kind": "difficulty", "min": 50, "max": 50},
+                                      "誤答と本文の重なり（%）": {"kind": "difficulty", "min": 50, "max": 50}}}
+with tempfile.TemporaryDirectory() as d:
+    pf, qf, af = (os.path.join(d, x) for x in ("p.json", "q.json", "a.json"))
+    _json.dump(_prof, open(pf, "w"), ensure_ascii=False)
+    _json.dump({"sections": [sec]}, open(qf, "w"), ensure_ascii=False)
+    _json.dump({"sections": [ans]}, open(af, "w"), ensure_ascii=False)
+    out = subprocess.run([sys.executable, os.path.join(os.path.dirname(bp.__file__), "difficulty_stats.py"), "compare",
+                          "--profile", pf, qf, "--answers", af, "--target", "easier"], capture_output=True, text=True)
+    rng = {r["metric"]: r["range"] for r in _json.loads(out.stdout)["sections"][0]["metrics"]}
+    assert rng["正答と本文の重なり（%）"][0] > 45 and rng["誤答と本文の重なり（%）"][1] < 55, rng
+print("OK 正答の重なりは易しくするとき上にずらす")

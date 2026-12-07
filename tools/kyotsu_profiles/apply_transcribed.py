@@ -39,9 +39,12 @@ def measure(path, subject, k=None):
                   "blocks": [b for x in secs for b in x.get("blocks", [])]}
         return ds.metrics(subject, ds.parse_problem_section(merged))
     t = mathrender.plain_text(open(path, encoding="utf-8").read())
+    sets = ds.choice_groups(t)  # 解答群のまとまり（選択肢の数・長さを測る）
     # 解答群は compare（作った問題）では問題文として数えるので，書き起こしでも選択肢の行を問題文にする
     t = re.sub(r"(?m)^[⓪①-⑳] ", "", t)
-    return ds.metrics(subject, ds.parse_reference(t))
+    d = ds.parse_reference(t)
+    d["choice_sets"] = sets
+    return ds.metrics(subject, d)
 
 
 def apply(txt_dir, prof_dir, slug, basis_dir=None):

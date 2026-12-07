@@ -31,6 +31,7 @@ def parse(path):
                     cols = head[s:e]
                     ia = next(i for i, h in enumerate(cols) if h.startswith("解答"))
                     ip = next(i for i, h in enumerate(cols) if h.startswith("配点"))
+                    ic = next((i for i, h in enumerate(cols) if h.startswith("正解")), None)
                     iq = next((i for i, h in enumerate(cols) if h.startswith("設問")), None)
                     cur = None; qkey = None
                     for row in t[1:]:
@@ -40,7 +41,8 @@ def parse(path):
                         if mm:
                             cur = "第%s問" % mm.group(1)
                             if cur not in secs:
-                                secs[cur] = {"name": cur, "points": int(mm.group(2)), "questions": set(), "answers": 0, "all_or_nothing": 0}
+                                secs[cur] = {"name": cur, "points": int(mm.group(2)), "questions": set(), "answers": 0, "all_or_nothing": 0,
+                                             "keys": []}
                                 order.append(cur)
                         if cur is None:
                             continue
@@ -57,6 +59,8 @@ def parse(path):
                                     qkey = tuple(parts) if len(parts) > 1 else ((qkey[0] if qkey and iq + 1 < ia else ""), parts[0])
                                 sec["questions"].add(qkey)
                         n = count_answers(cells[ia])
+                        if n and ic is not None:  # 解答番号と正解（選択肢と突き合わせる）
+                            sec["keys"].append((N(cells[ia]), N(cells[ic])))
                         sec["answers"] += n
                         if "*" in N(cells[ip]) and n:
                             sec["all_or_nothing"] += 1
