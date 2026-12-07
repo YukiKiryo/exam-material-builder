@@ -101,3 +101,17 @@ assert "正答と本文の重なり（%）" not in ds.metrics("en", ds.parse_pro
 mm, _ = ds.metrics("math", ds.parse_problem_section({"blocks": [{"type": "choices", "items": ["⓪ $x^2$", "① 正の値", "② 1"]}]}))
 assert mm["解答群1つあたりの選択肢の数"] == 3 and round(mm["式や数値だけの選択肢の割合（%）"]) == 67, mm
 print("OK 選択肢の指標")
+
+# B4（順番どおり）：白紙の面を挟まず，同じ紙のおもてとうらにかかる大問だけ片面印刷をすすめる
+import subprocess, tempfile, json as _json  # noqa: E402
+long = "これは長い本文のテストです．" * 60
+script = os.path.join(os.path.dirname(bp.__file__), "build_pdf.py")
+for paras, flip in (((1, 7, 1), [2]), ((2, 1), [])):
+    with tempfile.TemporaryDirectory() as d:
+        src = os.path.join(d, "t.json")
+        _json.dump({"title": "B4", "sections": [{"heading": f"大問{i + 1}", "blocks": [{"type": "text", "text": long}] * n}
+                                               for i, n in enumerate(paras)]}, open(src, "w"), ensure_ascii=False)
+        r = _json.loads(subprocess.run([sys.executable, script, src, os.path.join(d, "t.pdf"), "--layout", "b4-2up"],
+                                       capture_output=True, text=True).stdout)
+        assert r["flip_sections"] == flip and r["duplex_ok"] == (not flip) and "inserted_blank_faces" not in r, r
+print("OK B4は白紙を挟まず，めくるときは片面印刷をすすめる")
