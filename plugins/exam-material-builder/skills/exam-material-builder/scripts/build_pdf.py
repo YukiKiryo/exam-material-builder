@@ -224,21 +224,28 @@ def esc(text):
     return re.sub("\x00(\\d+)\x00", lambda m: tags[int(m.group(1))], t)
 
 
-def _plain_to_markup_pos(markup, plain_idx):
-    """ReportLabのマークアップ文字列で，plain_idx番目の表示文字が始まる位置を返す．"""
+def _plain_to_markup_pos(markup, plain_idx, plain=None):
+    """ReportLabのマークアップ文字列で，plain_idx番目の表示文字が始まる位置を返す．
+    plain（組んだ行の文字をつないだもの）を渡すと，ReportLabが落とした空白（段落の頭の「　」など）を飛ばして合わせる．"""
     i, n = 0, 0
     while i < len(markup):
         if markup[i] == "<":
             i = markup.index(">", i) + 1
             continue
+        end = markup.index(";", i) + 1 if markup[i] == "&" else i + 1
+        if plain is not None and markup[i].isspace() and (n >= len(plain) or not plain[n].isspace()):
+            i = end
+            continue
         if n == plain_idx:
             return i
-        if markup[i] == "&":
-            i = markup.index(";", i) + 1
-        else:
-            i += 1
+        i = end
         n += 1
     return len(markup)
+
+
+def _same(a, b):
+    """マークアップの1文字と組んだ行の1文字が同じか（ReportLabは「　」を半角の空白にすることがある）．"""
+    return a == b or (a.isspace() and b.isspace()) or a == "&"
 
 
 def P(markup, style, width):
@@ -275,22 +282,65 @@ def P(markup, style, width):
     return _P(markup, st2, width)
 
 
-def _P(markup, style, width):
+_BUDOUX = None
+
+
+def _phrase_bounds(plain):
+    """文の中の文節の切れ目（文字の位置）の集合．BudouX がなければ None（どこでも改行してよい）．"""
+    global _BUDOUX
+    if _BUDOUX is None:
+        try:
+            import budoux
+            _BUDOUX = budoux.load_default_japanese_parser()
+        except Exception:  # pip install budoux ができない環境では今までどおり1文字ごとに改行してよい
+            _BUDOUX = False
+    if not _BUDOUX:
+        return None
+    b, n = set(), 0
+    for ch in _BUDOUX.parse(plain):
+        n += len(ch)
+        b.add(n)
+    return b
+
+
+def _phrase_break(plain, starts, lines, skip=()):
+    """文節の途中で切れている最初の行を探し，その文節の頭（改行を入れる位置）を返す．なければ None．
+    skip は直せなかった位置（その位置までの文字列）の集合．"""
+    bounds = _phrase_bounds(plain)
+    if not bounds:
+        return None
+    for k in range(1, len(lines)):
+        p0, p = starts[k - 1], starts[k]
+        if p >= len(plain) or p in bounds or getattr(lines[k - 1], "lineBreak", False):
+            continue
+        b = max((x for x in bounds if p0 < x < p), default=None)
+        # 文節が長くて前の行が半分より短くなるときは，その文節の途中で切ってよい
+        if b is not None and b - p0 >= 0.5 * (p - p0) and plain[b] not in textsplit.ALL_CANNOT_START \
+                and plain[:b] not in skip:
+            return b
+    return None
+
+
+def _P(markup, style, width, phrase=True):
     """禁則処理を補強したParagraphを作る．
     ReportLabは行頭禁則文字を1文字しかぶら下げないため，「」．」のように2文字続くと
-    行頭に句読点が来る．その場合は手前で改行を入れて組み直す．"""
-    for _ in range(8):
+    行頭に句読点が来る．その場合は手前で改行を入れて組み直す．
+    phrase=True なら，文節の途中でも改行しないようにする（収まらなければ文節は気にせず組み直す）．"""
+    orig, skip = markup, set()
+    for _ in range(60):
         p = Paragraph(markup, style)
         p.wrap(width, 10 ** 6)
         bl = getattr(p, "blPara", None)
-        if bl is None or getattr(bl, "kind", 0) != 1:
+        if bl is None or style.wordWrap != "CJK":  # 英文（単語単位で改行）は直さない
             return p
         lines = bl.lines
+        # 1つの書体だけの段落（kind 0）は行が (余白, [文字列]) の組，それ以外は words を持つ
+        texts = ["".join(ln[1]) if isinstance(ln, tuple) else "".join(w.text for w in ln.words) for ln in lines]
         starts, cum = [], 0
-        for ln in lines:
+        for t in texts:
             starts.append(cum)
-            cum += sum(len(w.text) for w in ln.words)
-        plain = "".join(w.text for ln in lines for w in ln.words)
+            cum += len(t)
+        plain = "".join(texts)
         bad = None
         for k in range(1, len(lines)):
             if starts[k] < len(plain) and plain[starts[k]] in textsplit.ALL_CANNOT_START \
@@ -298,12 +348,26 @@ def _P(markup, style, width):
                 bad = k
                 break
         if bad is None:
-            return p
+            # 文節（「とすること」「四つの」など）の途中で改行しない．文節の切れ目は BudouX で求める
+            j = _phrase_break(plain, starts, lines, skip) if phrase else None
+            if j is None:
+                return p
+            pos = _plain_to_markup_pos(markup, j, plain)
+            # 位置が合わない（数式の画像のそばなど）ときや，同じ所に改行が重なるときは，その行は直さない
+            if not _same(markup[pos:pos + 1], plain[j]) or markup[max(0, pos - 5):pos] == "<br/>":
+                skip.add(plain[:j])
+                continue
+            markup = markup[:pos] + "<br/>" + markup[pos:]
+            continue
         j = starts[bad] - 1
         while j > starts[bad - 1] + 1 and plain[j] in textsplit.ALL_CANNOT_START:
             j -= 1
-        pos = _plain_to_markup_pos(markup, j)
+        pos = _plain_to_markup_pos(markup, j, plain)
+        if not _same(markup[pos:pos + 1], plain[j]):  # 位置が合わないときは直さない（改行が末尾に重なるのを防ぐ）
+            return p
         markup = markup[:pos] + "<br/>" + markup[pos:]
+    if phrase:  # 禁則と文節の直しが行ったり来たりして決まらないときは，文節を気にせずに組む
+        return _P(orig, style, width, phrase=False)
     return Paragraph(markup, style)
 
 
@@ -355,10 +419,40 @@ def block_flowables(block, s, font, base_dir):
         out.append(P(esc(block["text"]), s.note, FRAME_INNER_W))
     elif t == "choices":
         # 解答群（⓪ …，① … のように番号から始める選択肢の一覧）．設問に付けない選択肢に使う
-        if block.get("title"):
-            out.append(P(esc(block["title"]), s.body, FRAME_INNER_W))
-        for c in block.get("items", []):
-            out.append(P(esc(c), s.pick("choice", c), FRAME_INNER_W))
+        title = P(esc(block["title"]), s.body, FRAME_INNER_W) if block.get("title") else None
+        items = block.get("items", [])
+        # 共通テストと同じく枠で囲み，5つ以上なら2列（左から右へ ⓪①／②③…）に並べる
+        ncol = 2 if len(items) >= 5 else 1
+        pad = s.size * 0.6
+        col_w = (FRAME_INNER_W - 2) / ncol
+        rows = []
+        for i in range(0, len(items), ncol):
+            row = []
+            for c in items[i:i + ncol]:
+                st = s.pick("choice", c)
+                st = ParagraphStyle(st.name + "_box", parent=st, leftIndent=s.size * 1.6,
+                                    firstLineIndent=-s.size * 1.6)
+                row.append(P(esc(c), st, col_w - 2 * pad))
+            rows.append(row + [""] * (ncol - len(row)))
+        if rows:
+            tbl = Table(rows, colWidths=[col_w] * ncol)
+            tbl.setStyle(TableStyle([
+                ("BOX", (0, 0), (-1, -1), 0.6, colors.black),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), pad),
+                ("RIGHTPADDING", (0, 0), (-1, -1), pad),
+                ("TOPPADDING", (0, 0), (-1, -1), s.size * 0.15),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), s.size * 0.15),
+            ]))
+            # 見出し（「［コ］の解答群」）と枠が別のページ（面）に分かれないようにする
+            if title:
+                # 見出し（「［コ］の解答群」）と枠が別のページ（面）に分かれないよう，1つの表にまとめる
+                tbl = Table([[title], [tbl]], colWidths=[FRAME_INNER_W])
+                tbl.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                                         ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+            out.append(tbl)
+        elif title:
+            out.append(title)
     elif t == "passage":
         txt = block["text"]
         paras = [p for p in txt.split("\n\n")]

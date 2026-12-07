@@ -50,7 +50,7 @@
 | passage | text, title | 枠で囲んだ本文．空行（`\n\n`）で段落を分ける |
 | question | number, text, choices, answer_lines, topic, level | 設問．choices は選択肢の配列，answer_lines は解答欄の行数．topic は学習項目，level は難易度（単元モードでは必須） |
 | answer | number, correct, text, points | 解答・解説．correct が正答，text が解説，points が配点（採点表を作るとき必須） |
-| choices | items, title | 解答群（⓪ …，① … のように番号から始まる選択肢の一覧）．設問に付かない選択肢（複数の空欄で共通の解答群など）に使う．title は一覧の前の1行（例：「［カ］，［キ］の解答群」）．直前の設問と同じページ（面）に置かれる |
+| choices | items, title | 解答群（⓪ …，① … のように番号から始まる選択肢の一覧）．設問に付かない選択肢（複数の空欄で共通の解答群など）に使う．title は一覧の前の1行（例：「［カ］，［キ］の解答群」）．直前の設問と同じページ（面）に置かれる．共通テストと同じく枠で囲み，選択肢が5つ以上なら2列（⓪①／②③…の順）に並べる |
 | table | rows, header, col_widths_ratio | 表．rows は2次元配列，header=true で1行目に色を付ける |
 | figure | kind，id ほか | 図（平面図形・関数のグラフ・数直線・統計のグラフ・立体）．下の「図（figure）」を参照 |
 | image | path, width_mm | 画像．path はJSONファイルからの相対パス．`figure` で描けない図に使う |
@@ -66,7 +66,7 @@
 
 - **使える命令**：`\frac` `\dfrac`（分数），`\sqrt{x}` `\sqrt[3]{x}`（根号），`^` `_`（累乗・添え字．2文字以上は `x^{10}` のように `{ }` で囲む），`\times` `\div` `\cdot` `\pm`，`\le` `\leqq` `\ge` `\geqq`（≦ ≧ になる），`\ne` `\fallingdotseq` `\equiv`，`\angle` `\triangle` `\perp` `\parallel`，`^\circ`（度），`\in` `\subset` `\cap` `\cup` `\emptyset`，`\Rightarrow` `\Leftrightarrow`，`\sin` `\cos` `\tan` `\log`，ギリシャ文字（`\alpha` `\theta` `\pi` など），`\overline{AB}` `\vec{a}`，`\left( … \right)`，`\text{…}` `\mathrm{…}`，`{}_n\mathrm{C}_r`，`\binom{n}{r}`．使えない命令があると，`build_pdf.py` がPDFを作る前に止まって数式を示すので，書き直す．
 - **JSONの中の書き方**：JSONの文字列では `\` を2つ重ねて書く（`\dfrac` → `"$\\dfrac{1}{2}$"`）．
-- **文字の扱い**：小文字（変数）は斜体，大文字（点の名前 A，B など）は立体で組む．数式の中に日本語を書いてもよい．
+- **文字の扱い**：小文字（変数）は斜体で組む．大文字は，2文字以上続くもの（点の名前 AB，△ABC など）と ∠A・△A の点の名前は立体，1文字だけのもの（角の大きさ $A$，面積 $S$，$\sin P$ など）は斜体で組む．点の名前を1文字だけ式の中に書くときは `\mathrm{A}`（添え字付きは `\mathrm{P}_1`）と書く．数式の中に日本語を書いてもよい．
 - **解答の枠**：［ア］［イウ］のように，カタカナだけを全角の角かっこで囲むと，数式の中でも外でも1文字ずつ枠の付いた □ア□イ になる（共通テストの形）．分数や根号の中にも書ける（`$\dfrac{［ア］}{［イ］}$`）．枠を付けたくないときはJSONの全体に `"blank_box": false`．
 - **フォントにない文字**：⓪ など本文のフォントにない文字は，その文字だけTypstで組む（⓪ がないフォントでは，見た目をそろえるため丸数字をすべてTypstで組む）．
 - **使い分け**：「AB＝5」「x は 0 以上」のような短い文は，ふつうの文字のままでもよい．分数・根号・累乗・不等式など，式として読ませたいところは `$…$` にする．
