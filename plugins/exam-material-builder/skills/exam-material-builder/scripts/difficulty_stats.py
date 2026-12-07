@@ -487,6 +487,11 @@ def _plain(v):
     return v
 
 
+# 値が大きいほど易しい指標（easier で範囲を上に，harder で下にずらす）．
+# 正答が本文の言葉そのままに近いほど，言い換えが弱く見つけやすい
+EASIER_WHEN_HIGH = {"正答と本文の重なり（%）"}
+
+
 def cmd_compare(a):
     with open(a.profile, encoding="utf-8") as f:
         prof = json.load(f)
@@ -520,7 +525,8 @@ def cmd_compare(a):
                 continue
             lo, hi = p["min"] * (1 - a.tolerance), p["max"] * (1 + a.tolerance)
             if p["kind"] == "difficulty":
-                lo, hi = lo * (1 + shift), hi * (1 + shift)
+                sh = -shift if name in EASIER_WHEN_HIGH else shift
+                lo, hi = lo * (1 + sh), hi * (1 + sh)
             lo, hi = round(min(lo, hi), 2), round(max(lo, hi), 2)
             v = m[name]
             st = "ok" if lo <= v <= hi else ("high" if v > hi else "low")

@@ -115,3 +115,17 @@ for paras, flip in (((1, 7, 1), [2]), ((2, 1), [])):
                                        capture_output=True, text=True).stdout)
         assert r["flip_sections"] == flip and r["duplex_ok"] == (not flip) and "inserted_blank_faces" not in r, r
 print("OK B4は白紙を挟まず，めくるときは片面印刷をすすめる")
+# 正答と本文の重なりは値が大きいほど易しいので，easier で範囲を上にずらす
+import subprocess, tempfile, json as _json  # noqa: E402
+_prof = {"subject": "en", "metrics": {"正答と本文の重なり（%）": {"kind": "difficulty", "min": 50, "max": 50},
+                                      "誤答と本文の重なり（%）": {"kind": "difficulty", "min": 50, "max": 50}}}
+with tempfile.TemporaryDirectory() as d:
+    pf, qf, af = (os.path.join(d, x) for x in ("p.json", "q.json", "a.json"))
+    _json.dump(_prof, open(pf, "w"), ensure_ascii=False)
+    _json.dump({"sections": [sec]}, open(qf, "w"), ensure_ascii=False)
+    _json.dump({"sections": [ans]}, open(af, "w"), ensure_ascii=False)
+    out = subprocess.run([sys.executable, os.path.join(os.path.dirname(bp.__file__), "difficulty_stats.py"), "compare",
+                          "--profile", pf, qf, "--answers", af, "--target", "easier"], capture_output=True, text=True)
+    rng = {r["metric"]: r["range"] for r in _json.loads(out.stdout)["sections"][0]["metrics"]}
+    assert rng["正答と本文の重なり（%）"][0] > 45 and rng["誤答と本文の重なり（%）"][1] < 55, rng
+print("OK 正答の重なりは易しくするとき上にずらす")
