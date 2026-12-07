@@ -69,6 +69,8 @@ def page_texts(pdf, vertical):
     for pg in pdf.pages:
         t = vertical_text(pg) if vertical else (pg.extract_text() or "")
         cids.append(len(re.findall(r"\(cid:\d+\)", t)))
+        if vertical:  # 行頭の小さい字形番号は選択肢の丸数字（①…）．選択肢を取り出すために残す
+            t = re.sub(r"(?m)^\(cid:(?:[1-9]|1\d|20)\)", "①", t)
         t = N(re.sub(r"\(cid:\d+\)", "" if vertical else "①", t))
         out.append(t)
     return out, cids
@@ -149,6 +151,103 @@ def classify(text):
             passage.append(s); mode = "p"
     return {"passage": "\n".join(passage), "questions": qs, "choices": choices, "solutions": [], "figures": None}
 
+JUNK = re.compile(r"[―\-–—\d\s]+")
+EXPLICIT = re.compile(r"解答番号は\s*([0-9\s・，、,〜～\-]+)")
+FOOTER = re.compile(r"―\s*\d+\s*―.*")  # ページ番号の行（「― 14 ― (2107―14)」）
+END = re.compile(r"[.?!。︒」\"”)）]$")
+
+
+KANA = re.compile(r"[ア-ン]")
+
+
+def kana_tokens(seg, order):
+    """設問文の中の解答記号（前後にカタカナが続かない1文字）．「ウ 〜 カ」は正解表の並びで間を埋める．"""
+    out = []
+    for m in re.finditer(r"(?<![ァ-ヶー])([ア-ン])(?![ァ-ヶー])(?:\s*[〜～]\s*([ア-ン])(?![ァ-ヶー]))?", seg):
+        a, b = m.group(1), m.group(2)
+        if b and a in order and b in order:
+            out += order[order.index(a):order.index(b) + 1]
+        else:
+            out.append(a)
+    return out
+
+
+def choice_sets(text, keys, base):
+    """選択肢のまとまり（丸数字の行が続くところ）を取り出し，正解表の解答番号と突き合わせる．
+    まとまりの直前の設問（前のまとまりとの間の，最後の「問N」の行から後ろ）に出てくる数のうち，
+    まだ当てていない解答番号を順に当てる（本文の空欄の番号は使わない）．
+    丸数字は字形番号で区別できないので，選択肢の記号は並び順（base は最初の記号の数：⓪なら0）とする．
+    （まとまりのリスト，正解を当てられた解答の割合）を返す．"""
+    answers = []  # [(解答番号（数）か解答記号（ア…）, 正解の記号の集合)]
+    for ano, corr in keys:
+        corr = re.sub(r"[(（].*?[)）]", "", corr)  # 「(解答の順序は問わない)」を除く
+        kana = KANA.findall(ano)
+        if kana:  # 数学・情報のような解答記号（「ウ,エ,オ」「4,8,1」）
+            cs = [x for x in re.split(r"[,，、]", corr) if x]
+            for i, a in enumerate(kana):
+                answers.append((a, ds.answer_labels(cs[i] if len(cs) == len(kana) else corr)))
+            continue
+        nums = [int(x) for x in re.findall(r"\d+", ano)]
+        if len(nums) == 2 and "-" in ano:
+            nums = list(range(nums[0], nums[1] + 1))
+        for n in nums:
+            answers.append((n, ds.answer_labels(corr)))
+    sets, pre, cur, prev = [], [], None, None
+    for line in text.splitlines():
+        s = line.strip()
+        if not s or FOOTER.fullmatch(s):
+            continue
+        if JUNK.fullmatch(s):  # 数だけの行（解答番号のことがある）．折り返した選択肢の続きは切らない
+            pre.append(s)
+            continue
+        if CHOICE.match(s) and not re.sub(r"[\u2460-\u2473\u24ea\s]", "", s):
+            continue  # 「① ①」だけの行（絵の選択肢の記号など）は飛ばす
+        if CHOICE.match(s):
+            if prev != "c":
+                cur = {"items": [], "pre": "\n".join(pre), "correct": None}
+                sets.append(cur)
+                pre = []
+            cur["items"].append(CHOICE.sub("", s).strip())
+            prev = "c"
+        elif prev == "c" and not QLINE.match(s) and not END.search(cur["items"][-1]):
+            cur["items"][-1] += s  # 折り返した選択肢の続き
+        else:
+            pre.append(s)
+            prev = "p"
+    # 「解答番号は 7」と書いてある科目は，その数だけを使う（行番号などの数と混ざらないように）．
+    # 国語のように大問ごとに1から数え直していれば，正解表の番号に合うようずらす
+    explicit = lambda txt: [int(x) for m in EXPLICIT.findall(txt) for x in re.findall(r"\d+", m)]
+    found = explicit(text)
+    shift = 0
+    if found and answers and not set(found) & {a for a, _ in answers}:
+        shift = answers[0][0] - min(found)
+    ptr, hit, used = 0, 0, 0
+    one_to_one = len(sets) == len(answers)  # まとまりと解答が同じ数なら，順に1対1で当てる
+    for st in sets:
+        labels = set()
+        pre = st.pop("pre")
+        if one_to_one:
+            labels, ptr, used = answers[ptr][1], ptr + 1, used + 1
+        else:
+            lines = pre.splitlines()
+            start = max([i for i, x in enumerate(lines) if QLINE.match(x)] or [0])
+            seg = "\n".join(lines[start:])
+            if answers and isinstance(answers[0][0], str):
+                toks = kana_tokens(seg, [a for a, _ in answers])
+            else:
+                toks = [x + shift for x in explicit(seg)] if found else [int(x) for x in re.findall(r"\d+", seg)]
+            for tok in toks:
+                j = next((j for j in range(ptr, len(answers)) if answers[j][0] == tok), None)
+                if j is not None:
+                    labels |= answers[j][1]
+                    ptr, used = j + 1, used + 1
+        idx = {int(x) - base for x in labels if x.isdigit()}
+        if idx and all(0 <= i < len(st["items"]) for i in idx):
+            st["correct"] = idx
+            hit += 1
+    return sets, (used / len(answers) if answers else 0.0)
+
+
 def script_sections(path):
     """リスニングのスクリプトPDF：表のセルを大問ごとに集め，英語の読み上げ部分と読み上げ回数を返す．"""
     secs, cur = {}, None
@@ -200,11 +299,16 @@ def build():
                 pages = ranges.get(i, [])
                 body = "\n".join(texts[p] for p in pages)
                 dd = classify(body)
-                if kind == "ja":  # 縦書きは選択肢の区切りが取れないので，最初の「問1」より前を本文にする
+                base = 0 if any(c.strip() in ("0", "⓪") for x in secs for _, c in x["keys"]) else 1
+                if kind == "ja":  # 縦書き：最初の「問1」より前を本文にし，その後ろから選択肢を取る
                     lines = body.splitlines()
                     cut = next((j for j, l in enumerate(lines) if re.match(r"\s*問\s*1(?!\d)", l)), len(lines))
+                    sets, rate = choice_sets("\n".join(lines[cut:]), s["keys"], base)
                     dd = {"passage": "\n".join(lines[:cut]), "questions": [l for l in lines[cut:] if QLINE.match(l)],
-                          "choices": [], "solutions": [], "figures": None}
+                          "choices": [x for st in sets for x in st["items"]], "solutions": [], "figures": None}
+                else:
+                    sets, rate = choice_sets(body, s["keys"], base)
+                dd["choice_sets"] = sets
                 cid_n = sum(cids[p] for p in pages)
                 extra = {}
                 if script is not None and i in script:
@@ -219,7 +323,7 @@ def build():
                     m["設問数"] = float(s["questions"]); k["設問数"] = "volume"
                     if "設問1つあたりの本文の語数" in m and s["questions"]:
                         m["設問1つあたりの本文の語数"] = round(m["本文の語数"] / s["questions"], 2)
-                if kind == "ja":
+                if kind == "ja" and not dd["choices"]:
                     m.pop("選択肢の平均字数", None)
                 if kind == "math":  # 数字や記号が字形番号になっていて，式の複雑さと小問の区切りは測れない
                     for x in ("小問の数", "小問1つあたりの式の複雑さ"):
@@ -232,6 +336,7 @@ def build():
                     "structure": {"配点": s["points"], "設問数": s["questions"], "解答数": s["answers"],
                                   "全部正解で得点の解答": s["all_or_nothing"], **extra},
                     "pages": [p + 1 for p in pages], "blank_or_omitted_pages": omitted,
+                    "answer_match_rate": round(rate, 2),
                     "metrics": m, "kinds": k}
             tot = sum(s["points"] for s in secs)
             if tot != ans[key]["full"]:
@@ -260,6 +365,8 @@ def aggregate(raw):
                 metrics[name] = {"kind": got[0]["kinds"][name], "min": min(vs), "max": max(vs),
                                  "mean": ds.avg(vs), "values": vs}
             structure = {k: [g["structure"].get(k) for g in got] for k in got[0]["structure"]}
+            # 選択肢と正解表の解答を突き合わせられた割合（正答・誤答の重なりはこの解答だけで測った）
+            structure["選択肢と正解を突き合わせた割合"] = [g.get("answer_match_rate") for g in got]
             secs[n] = {"subject": per["metric_subject"], "years": [y for y in years if n in per["years"][y]["sections"]],
                        "structure": structure, "metrics": metrics,
                        "pages_without_text": [len(g["blank_or_omitted_pages"]) for g in got]}
