@@ -610,8 +610,8 @@ def figure_note(doc):
     return None
 
 
-SCORE_TABLE = -1  # fits() で「採点表が1ページに収まらない」ことを表す番号
 LONG_CORRECT = 14  # これより長い正答（記述の模範解答など）は採点表では「解説参照」にする
+SCORE_MIN_SIZE = 8  # 採点表を1ページに収めるために小さくするときの下限（pt）
 
 
 def _fmt_pts(v):
@@ -740,8 +740,10 @@ def _score_notes(s, star, order_free):
 def score_table_flowables(doc, s, font, with_cover=False):
     """解答・配点表（採点表）を作る．大問ごとに「設問・（解答番号）・正解・配点・正否」を並べ，
     大問ごとの小計と合計の行を付ける．正否の欄は空欄で，設問の行には○×，小計と合計の行には点数を書き込む．
-    1ページに収まればそのまま，収まらなければ左右2列に分けて1ページに収める．それでも収まらなければ
-    1列のままページをまたぐ．（Flowableのリスト，1ページに収まったか）を返す．"""
+    1ページに収まればそのまま，収まらなければ左右2列に分けて1ページに収める．それでも収まらなければ，
+    表と注記の文字だけを小さくして（下限 SCORE_MIN_SIZE）1ページに収める．解説の文字の大きさは変えない．
+    下限でも収まらなければ，本文と同じ大きさの1列のままページをまたぐ．
+    （Flowableのリスト，1ページに収まったか，表の文字の大きさ）を返す．"""
     total = check_score_doc(doc)
     secs = doc["sections"]
     use_no = any(b.get("answer_no") not in (None, "")
@@ -749,11 +751,23 @@ def score_table_flowables(doc, s, font, with_cover=False):
     title = doc.get("score_table_title") or f"解答・配点（{_fmt_pts(total)}点満点）"
     head = (cover_flowables(doc, s) if with_cover else []) + [Paragraph(esc(title), s.heading)]
     tw = FRAME_INNER_W - 2
+    size = s.size
+    while size >= SCORE_MIN_SIZE:
+        ts = s if size == s.size else Styles(font, size)
+        out, one = _score_layout(secs, head, ts, font, tw, use_no, total)
+        if one:
+            return out, True, size
+        size = round(size - 0.25, 2)
+    out, _ = _score_layout(secs, head, s, font, tw, use_no, total, single=True)
+    return out, False, s.size
 
+
+def _score_layout(secs, head, s, font, tw, use_no, total, single=False):
+    """採点表を1列，収まらなければ左右2列で組む．（Flowableのリスト，1ページに収まったか）を返す．"""
     one, star, of = _score_table(secs, 1, s, font, tw, use_no, total)
     out = head + [one] + _score_notes(s, star, of)
-    if height_of(out) <= FRAME_H:
-        return out, True
+    if single or height_of(out) <= FRAME_H:
+        return out, height_of(out) <= FRAME_H
     # 左右2列：行数がなるべくそろう位置で大問を分ける
     sizes = [len([b for b in x.get("blocks", []) if b.get("type") == "answer"]) + 1 for x in secs]
     best_k, best = 1, None
@@ -787,10 +801,11 @@ def height_of(flowables):
 def score_report(doc, size, font):
     """採点表の要約（満点，1ページに収まったか）．"""
     s = Styles(font, size)
-    _, one = score_table_flowables(doc, s, font, with_cover=doc.get("title_on_first_page", True))
+    _, one, tsize = score_table_flowables(doc, s, font, with_cover=doc.get("title_on_first_page", True))
     if not one:
-        print("[info] 解答・配点表が1ページに収まらないため，大問の切れ目で次のページに続けた．", file=sys.stderr)
-    return {"total_points": float(check_score_doc(doc)), "one_page": one}
+        print(f"[warn] 解答・配点表が文字を {SCORE_MIN_SIZE}pt まで小さくしても1ページに収まらないため，"
+              "大問の切れ目で次のページに続けた．", file=sys.stderr)
+    return {"total_points": float(check_score_doc(doc)), "one_page": one, "font_size_pt": tsize}
 
 
 def fits(doc, size, font, base_dir):
@@ -803,10 +818,7 @@ def fits(doc, size, font, base_dir):
             fl = cover_flowables(doc, s) + fl
         if height_of(fl) > FRAME_H:
             over.append(i)
-    if doc.get("score_table"):
-        _, one_page = score_table_flowables(doc, s, font, with_cover=doc.get("title_on_first_page", True))
-        if not one_page:
-            over.append(SCORE_TABLE)
+    # 採点表は表の文字だけを小さくして1ページに収めるので，解説の文字の大きさを選ぶときには考えない
     return over
 
 
@@ -835,7 +847,7 @@ def build(doc, out_path, font, base_dir, size, flow=False):
     scored = bool(doc.get("score_table"))
     if scored:
         # 1ページ目（から）に解答・配点表を置き，解説は次のページから始める
-        fl, _ = score_table_flowables(doc, s, font, with_cover=doc.get("title_on_first_page", True))
+        fl, _, _ = score_table_flowables(doc, s, font, with_cover=doc.get("title_on_first_page", True))
         story.extend(fl)
         story.append(PageBreak())
     for i, sec in enumerate(doc["sections"]):

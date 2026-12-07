@@ -63,3 +63,13 @@ try:
 except ValueError:
     pass
 print("OK 英語の本文全体を1つの枠で囲む")
+
+# 解答・配点表：解説と同じ大きさで収まらなければ，表の文字だけを小さくして1ページに収める
+secs = [{"heading": f"第{i}問", "blocks": [{"type": "answer", "number": f"({j})", "answer_no": str(j), "correct": "2",
+                                         "points": 3, "text": "解説"} for j in range(1, 17)]} for i in range(1, 5)]
+sd = {"title": "採点表", "score_table": True, "sections": secs}
+fl, one, ts = bp.score_table_flowables(sd, s, font, with_cover=True)
+assert one and bp.SCORE_MIN_SIZE <= ts < s.size and bp.height_of(fl) <= bp.FRAME_H, (one, ts)
+small = {"title": "採点表", "score_table": True, "sections": secs[:1]}
+assert bp.score_table_flowables(small, s, font)[1:] == (True, s.size), "収まる表は解説と同じ大きさ"
+print("OK 解答・配点表は1ページ．表の文字", ts, "pt")

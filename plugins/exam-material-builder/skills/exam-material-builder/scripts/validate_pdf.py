@@ -9,7 +9,7 @@
   * ページ数（--expect-pages を指定したとき）
   * 各ページに文字があるか，期待する文字列（見出しなど）が含まれるか
   * 文字がページの端に近すぎないか（はみ出しの疑い）
-  * 本文の文字の大きさが全ページで共通か
+  * 本文の文字の大きさが全ページで共通か（1ページ目の解答・配点表は除く）
   * 行頭に句読点・閉じ括弧が来ていないか（禁則．数式などの画像の直後の文字は行頭とみなさない）
   * 数式などの画像がページの端からはみ出していないか
   * 文字化け（U+FFFD）がないか
@@ -80,7 +80,7 @@ def main():
     problems, notes = [], []
     with pdfplumber.open(a.pdf) as pdf:
         n = len(pdf.pages)
-        all_text = ""
+        all_text = first_text = ""
         page_main_sizes = []
         for i, page in enumerate(pdf.pages, 1):
             # 横長のページ（B4横に2面）は左右に分けて調べる
@@ -95,6 +95,8 @@ def main():
                 where = f"p{i}{side}"
                 text = reg.extract_text() or ""
                 all_text += text + "\n"
+                if i == 1:
+                    first_text += text
                 if not text.strip() and not side:
                     problems.append(f"{where}: 文字が抽出できない（空ページかフォント不具合）")
                 if "\ufffd" in text:
@@ -128,7 +130,12 @@ def main():
     for s in a.expect_text:
         if s not in all_text:
             problems.append(f"期待する文字列が見つからない：{s}")
-    if len(set(page_main_sizes)) > 1:
+    # 解答・配点表（1ページ目）は，1ページに収めるため表の文字だけを小さくすることがあるので比べない
+    sizes = page_main_sizes
+    if n > 1 and len(page_main_sizes) == n and "正否" in first_text and "配点" in first_text:
+        sizes = page_main_sizes[1:]
+        notes.append("1ページ目の解答・配点表は，文字の大きさの統一を調べる対象から外した")
+    if len(set(sizes)) > 1:
         problems.append(f"本文の文字の大きさがページによって違う：{page_main_sizes}")
 
     images = render_pages(a.pdf, a.render_dir) if a.render_dir else []
