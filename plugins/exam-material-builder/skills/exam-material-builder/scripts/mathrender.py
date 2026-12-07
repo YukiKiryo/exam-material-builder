@@ -198,6 +198,11 @@ class _Conv:
                 while j < len(self.s) and self.s[j].isascii() and self.s[j].isupper():
                     j += 1
                 text = self.s[self.i:j]
+                # 1文字だけの大文字は，角の大きさや面積などを表す文字として斜体にする（例：$\sin P$，$S_1$）．
+                # ただし ∠A，△A のように記号のすぐ後ろは点の名前なので立体．点の名前1文字は \mathrm{A} と書く
+                if len(text) == 1 and not re.search(r"\\(angle|triangle)\s*\{?\s*$", self.s[:self.i]):
+                    self.i = j
+                    return text
                 self.i = j
                 return "upright(" + _q(text) + ")"
             self.i += 1

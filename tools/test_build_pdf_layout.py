@@ -38,3 +38,12 @@ mt = ["".join(ln[1]) if isinstance(ln, tuple) else "".join(w.text for w in ln.wo
 assert all(t and t[0] not in "．，" for t in mt), mt
 assert not m.text.endswith("<br/>"), m.text[-30:]
 print("OK 全角の空白を含む段落", len(mt), "行")
+
+# 1文字の大文字は斜体（角の大きさ・面積など），2文字以上の点の名前と ∠A・△A の A は立体
+import mathrender  # noqa: E402
+assert mathrender.latex_to_typst(r"\sin P") == "sin P"
+assert "upright" not in mathrender.latex_to_typst(r"A+C=B+D")
+assert mathrender.latex_to_typst(r"\angle A") == '∠ upright("A")'
+assert mathrender.latex_to_typst(r"\triangle ABC") == '△ upright("ABC")'
+assert mathrender.latex_to_typst(r"AB=5").startswith('upright("AB")')
+print("OK 大文字の立体と斜体")
