@@ -73,3 +73,17 @@ assert one and bp.SCORE_MIN_SIZE <= ts < s.size and bp.height_of(fl) <= bp.FRAME
 small = {"title": "採点表", "score_table": True, "sections": secs[:1]}
 assert bp.score_table_flowables(small, s, font)[1:] == (True, s.size), "収まる表は解説と同じ大きさ"
 print("OK 解答・配点表は1ページ．表の文字", ts, "pt")
+
+# 選択問題：必答＋配点の大きい選択問題を optional_count だけ足した点が満点．設問の列は number がなければ出さない
+od = {"title": "選択", "score_table": True, "total_points": 10, "optional_count": 1, "sections": [
+    {"heading": "第1問", "blocks": [{"type": "answer", "answer_no": "ア", "correct": "1", "points": 4, "text": "x"}]},
+    {"heading": "第2問", "optional": True, "blocks": [{"type": "answer", "answer_no": "ア", "correct": "2", "points": 6, "text": "x", "mark": "＊"}]},
+    {"heading": "第3問", "optional": True, "blocks": [{"type": "answer", "answer_no": "ア", "correct": "3", "points": 6, "text": "x"}]}]}
+assert bp.check_score_doc(od) == 10
+ofl, _, _ = bp.score_table_flowables(od, s, font)
+tbl = ofl[1]
+assert len(tbl._colWidths) == 5, "設問の列がない"
+cells = [x for r in tbl._cellvalues for c in r for x in (c if isinstance(c, tuple) else [c])]
+assert any("6＊" in getattr(x, "text", "") for x in cells), "配点の記号"
+assert "第2問，第3問のうちから1問選択" in ofl[-1].text, ofl[-1].text
+print("OK 選択問題と独自の注記")
