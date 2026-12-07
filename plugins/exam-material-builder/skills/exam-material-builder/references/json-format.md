@@ -50,7 +50,7 @@
 | passage | text, title | 枠で囲んだ本文．空行（`\n\n`）で段落を分ける |
 | question | number, text, choices, answer_lines, topic, level | 設問．choices は選択肢の配列，answer_lines は解答欄の行数．topic は学習項目，level は難易度（単元モードでは必須） |
 | answer | number, correct, text, points | 解答・解説．correct が正答，text が解説，points が配点（採点表を作るとき必須） |
-| choices | items, title | 解答群（⓪ …，① … のように番号から始まる選択肢の一覧）．設問に付かない選択肢（複数の空欄で共通の解答群など）に使う．title は一覧の前の1行（例：「［カ］，［キ］の解答群」）．直前の設問と同じページ（面）に置かれる |
+| choices | items, title | 解答群（⓪ …，① … のように番号から始まる選択肢の一覧）．設問に付かない選択肢（複数の空欄で共通の解答群など）に使う．title は一覧の前の1行（例：「［カ］，［キ］の解答群」）．直前の設問と同じページ（面）に置かれる．共通テストと同じく枠で囲み，選択肢が5つ以上なら2列（⓪①／②③…の順）に並べる |
 | table | rows, header, col_widths_ratio | 表．rows は2次元配列，header=true で1行目に色を付ける |
 | figure | kind，id ほか | 図（平面図形・関数のグラフ・数直線・統計のグラフ・立体）．下の「図（figure）」を参照 |
 | image | path, width_mm | 画像．path はJSONファイルからの相対パス．`figure` で描けない図に使う |

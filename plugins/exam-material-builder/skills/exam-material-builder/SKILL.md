@@ -3,7 +3,7 @@ name: exam-material-builder
 description: 塾・学校の講師が，生徒の志望校や検定の過去問・公式サンプルの形式と難易度に合わせたオリジナルの対策問題集を作るとき，または学年・教科・単元名を指定してその範囲の演習プリントを作るときに使う．問題と解答・解説を別々のPDFにする．小中高・全科目対応．Use when a teacher asks for original practice problems, mock exams modeled on past entrance-exam or certification questions, or unit worksheets for a given grade, subject and curriculum unit, delivered as problem and answer PDFs.
 license: MIT
 metadata:
-  version: "1.14.0"
+  version: "1.15.0"
   language: ja
 ---
 
@@ -220,5 +220,6 @@ python scripts/build_pdf.py 解答.json 解答.pdf --layout a4
 
 - **Claude／ChatGPT／Gemini** いずれもコード実行が使える環境なら，このSkillのスクリプトをそのまま使える．必要なライブラリは `reportlab`（組版），`pdfplumber`（検証），`pypdfium2` または `pdftoppm`（画像化）．足りなければ `pip install` を試す．
 - 数式（`$…$`）・解答の枠・本文のフォントにない文字（⓪ など）は `typst`（`pip install typst`）で組む．入れられない環境（ネットにつながらないなど）でも止まらず，数式を √ や ／ を使った簡易表示にして組む．このとき `build_pdf.py` の結果に `"math": "fallback"` と出るので，講師への報告に「数式は簡易表示」と書く．
+- 日本語の文は，文節（「とすること」「四つの」など）の途中で改行しないよう `budoux`（`pip install budoux`）で切れ目を求めて組む．入れられない環境では止まらず，今までどおりどこでも改行して組む．
 - 日本語フォントは自動で探す．見つからない場合はReportLab内蔵の日本語フォントを使う（PDFにフォントが埋め込まれないが，一般的なPDFビューアでは表示できる）．講師が `.ttf` のフォントを持っていれば `--font` で指定できる．
 - Web検索が使えない環境では，2（資料調査）の資料は講師から受け取る．

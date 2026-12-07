@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""build_pdf.py の改行（文節）と解答群の枠の自己テスト．python3 tools/test_build_pdf_layout.py"""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "plugins", "exam-material-builder", "skills",
+                                "exam-material-builder", "scripts"))
+import build_pdf as bp  # noqa: E402
+
+font, _ = bp.register_font()
+s = bp.Styles(font, 12)
+text = "四角形ABCDの四つの内角はいずれも180°より小さいものとする．以下では，内角の大きさを考えることにする．" * 3
+p = bp.P(bp.esc(text), s.body, 200)
+lines = p.blPara.lines
+texts = ["".join(ln[1]) if isinstance(ln, tuple) else "".join(w.text for w in ln.words) for ln in lines]
+plain = "".join(texts)
+bounds = bp._phrase_bounds(plain)
+if bounds is None:
+    print("SKIP: budoux がない")
+else:
+    pos = 0
+    for t in texts[:-1]:
+        pos += len(t)
+        assert pos in bounds, f"文節の途中で改行：{plain[pos - 5:pos]}|{plain[pos:pos + 5]}"
+    print("OK 改行は文節の切れ目", len(lines), "行")
+
+for n, cols in ((4, 1), (5, 2), (10, 2)):
+    fl = bp.block_flowables({"type": "choices", "title": "［ア］の解答群",
+                             "items": [f"{'⓪①②③④⑤⑥⑦⑧⑨'[i]}　選択肢{i}" for i in range(n)]}, s, font, ".")
+    outer = fl[0]._cellvalues[1][0]  # 見出しと枠を1つにまとめた表の2段目が枠
+    assert len(outer._colWidths) == cols, (n, outer._colWidths)
+    assert any(c[0] == "BOX" for c in outer._linecmds), n
+print("OK 解答群：4つまで1列，5つ以上で2列，枠あり")
+
+# 全角の空白や太字の見出しがある段落でも，行頭に「．」が来ず，改行が末尾に重ならない
+m = bp.P(f'<font name="{font}"><b>(1)</b>　</font>' + bp.esc("　基準との差の合計は (＋6)＋(−3)＝3．平均は 10÷5＝2 なので，70＋2＝72（点）．採点の目安：基準との差の平均を求めている（2点），答え（2点）．"), s.indent, 420)
+mt = ["".join(ln[1]) if isinstance(ln, tuple) else "".join(w.text for w in ln.words) for ln in m.blPara.lines]
+assert all(t and t[0] not in "．，" for t in mt), mt
+assert not m.text.endswith("<br/>"), m.text[-30:]
+print("OK 全角の空白を含む段落", len(mt), "行")
