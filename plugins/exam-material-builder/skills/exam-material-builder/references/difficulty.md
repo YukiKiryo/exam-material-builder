@@ -9,6 +9,7 @@
 - `references/exams/kyotsu/`：大学入学共通テスト（本試験）．令和7・8年度の新課程の全科目（外国語は英語のリーディングとリスニングだけ）．
 - `references/exams/shinshu/`：信州大学 一般選抜（前期日程）の英語．令和4〜7年度．
 - 出題仕様書：各大問の `structure`（配点・設問数・解答数）を「本番の形式」の表に使い，`metrics` を難易度プロファイルの表に使う．
+- 設問の型のメモ：`<科目>_format.md` がある科目（今は共通テストの数学Ⅰを除く全科目．外国語は英語だけ．`kyotsu/<プロファイル名>_format.md`）は，場面設定・資料の組み合わせ・問い方・選択肢の形と，難しさの出どころ（根拠の数，推論の段数，誤答の作り方）が書いてある．数値と同じく講師に聞かずに使い，仕様書の「設問の型」の表に書く．
 - 作った問題と比べる：本番のどの大問と比べるかを `--exam-section` で指定する．
   ```bash
   python scripts/difficulty_stats.py compare --profile references/exams/kyotsu/english_reading.json --exam-section 第6問 問題.json --section 1 --target same
