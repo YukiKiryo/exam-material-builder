@@ -58,7 +58,8 @@ def main():
         if qn != an:
             problems.append(f"大問{i}：設問番号が一致しない．問題{qn}／解答{an}")
         for b in p.get("blocks", []):
-            if b.get("type") in ("text", "passage", "question") and not str(b.get("text", "")).strip():
+            if b.get("type") in ("text", "passage", "question") and not str(b.get("text", "")).strip() \
+                    and not b.get("blocks"):
                 problems.append(f"大問{i}：本文が空のブロックがある（{b.get('type')} {b.get('number', '')}）")
         amap = {}
         for x in ass:
@@ -112,8 +113,9 @@ def main():
     # ---- 解答・配点表（score_table）：配点の有無と合計 ----
     scoring = None
     if ans.get("score_table"):
-        pts, missing = 0.0, []
+        pts, missing, opt = 0.0, [], []
         for i, a in enumerate(as_, 1):
+            sub = 0.0
             for x in blocks(a, "answer"):
                 v = x.get("points")
                 if v in (None, ""):
@@ -126,9 +128,19 @@ def main():
                     continue
                 if v <= 0:
                     problems.append(f"大問{i} {x.get('number')}：配点が0以下：{v}")
-                pts += v
+                sub += v
                 if x.get("order_free") and not re.search(r"[-－]", str(x.get("correct", ""))):
                     problems.append(f"大問{i} {x.get('number')}：order_free なのに正解がハイフンでつながれていない")
+            if a.get("optional"):
+                opt.append(sub)
+            else:
+                pts += sub
+        if opt:  # 選択問題：配点の大きい大問を optional_count 個選んだときが満点
+            k = ans.get("optional_count")
+            if not isinstance(k, int) or not 0 < k <= len(opt):
+                problems.append(f"選択問題（optional）が{len(opt)}つあるのに，optional_count がないか範囲外：{k}")
+            else:
+                pts += sum(sorted(opt, reverse=True)[:k])
         if missing:
             problems.append(f"配点（points）がない解答がある：{missing}")
         tp = ans.get("total_points")

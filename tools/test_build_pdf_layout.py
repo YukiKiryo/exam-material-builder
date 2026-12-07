@@ -47,3 +47,43 @@ assert mathrender.latex_to_typst(r"\angle A") == '∠ upright("A")'
 assert mathrender.latex_to_typst(r"\triangle ABC") == '△ upright("ABC")'
 assert mathrender.latex_to_typst(r"AB=5").startswith('upright("AB")')
 print("OK 大文字の立体と斜体")
+
+# 英語の長文：題名・本文・表・語注を1つの枠に入れ，表は枠の内側の幅に収まる
+pb = {"type": "passage", "title": "Green Street Market", "text": "The market opens every Saturday.\n\nAll stalls sell local food.",
+      "blocks": [{"type": "table", "rows": [["Day", "Time"], ["Sat", "9:00-13:00"]]},
+                 {"type": "note", "text": "stall：屋台"}]}
+box = bp.block_flowables(pb, s, font, ".")[0]
+assert any(c[0] == "BOX" for c in box._linecmds) and len(box._cellvalues) == 6, len(box._cellvalues)
+inner_w = box._colWidths[0] - s.size * 1.6
+assert sum(box._cellvalues[3][0]._colWidths) <= inner_w, "表が枠からはみ出す"
+assert box._cellvalues[0][0].style.fontName == bp.LATIN_FONT, "英語の題名は欧文書体"
+try:
+    bp.block_flowables({"type": "passage", "blocks": [{"type": "question", "text": "x"}]}, s, font, ".")
+    raise AssertionError("設問は枠に入れられない")
+except ValueError:
+    pass
+print("OK 英語の本文全体を1つの枠で囲む")
+
+# 解答・配点表：解説と同じ大きさで収まらなければ，表の文字だけを小さくして1ページに収める
+secs = [{"heading": f"第{i}問", "blocks": [{"type": "answer", "number": f"({j})", "answer_no": str(j), "correct": "2",
+                                         "points": 3, "text": "解説"} for j in range(1, 17)]} for i in range(1, 5)]
+sd = {"title": "採点表", "score_table": True, "sections": secs}
+fl, one, ts = bp.score_table_flowables(sd, s, font, with_cover=True)
+assert one and bp.SCORE_MIN_SIZE <= ts < s.size and bp.height_of(fl) <= bp.FRAME_H, (one, ts)
+small = {"title": "採点表", "score_table": True, "sections": secs[:1]}
+assert bp.score_table_flowables(small, s, font)[1:] == (True, s.size), "収まる表は解説と同じ大きさ"
+print("OK 解答・配点表は1ページ．表の文字", ts, "pt")
+
+# 選択問題：必答＋配点の大きい選択問題を optional_count だけ足した点が満点．設問の列は number がなければ出さない
+od = {"title": "選択", "score_table": True, "total_points": 10, "optional_count": 1, "sections": [
+    {"heading": "第1問", "blocks": [{"type": "answer", "answer_no": "ア", "correct": "1", "points": 4, "text": "x"}]},
+    {"heading": "第2問", "optional": True, "blocks": [{"type": "answer", "answer_no": "ア", "correct": "2", "points": 6, "text": "x", "mark": "＊"}]},
+    {"heading": "第3問", "optional": True, "blocks": [{"type": "answer", "answer_no": "ア", "correct": "3", "points": 6, "text": "x"}]}]}
+assert bp.check_score_doc(od) == 10
+ofl, _, _ = bp.score_table_flowables(od, s, font)
+tbl = ofl[1]
+assert len(tbl._colWidths) == 5, "設問の列がない"
+cells = [x for r in tbl._cellvalues for c in r for x in (c if isinstance(c, tuple) else [c])]
+assert any("6＊" in getattr(x, "text", "") for x in cells), "配点の記号"
+assert "第2問，第3問のうちから1問選択" in ofl[-1].text, ofl[-1].text
+print("OK 選択問題と独自の注記")
