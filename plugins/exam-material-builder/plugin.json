@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "exam-material-builder",
-  "version": "1.20.0",
+  "version": "1.20.1",
   "description": "過去問の形式に合わせたオリジナルの対策問題集や，学年・教科・単元を指定した演習プリントを，問題PDFと解答・解説PDFで作る講師向けSkill．小中高・全科目対応．"
 }
